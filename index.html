@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #f4f8fb; --card: #fff; --ink: #0f2238; --muted: #4b657e;
-    --teal: #0088a3; --orange: #c2410c; --green: #15803d; --border: #d7e3ed;
+    --teal: #0088a3; --orange: #c2410c; --green: #15803d; --indigo: #4f46e5; --border: #d7e3ed;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; line-height: 1.5; }
@@ -20,20 +20,22 @@
   .eyebrow { font-family: 'SF Mono', Menlo, monospace; font-size: 13px; letter-spacing: 3px; color: #7fe9ff; margin-bottom: 10px; }
   h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 42px); }
   header p { margin: 0; max-width: 720px; color: #dbeafe; font-size: 17px; }
-  h2 { font-size: 21px; margin: 30px 0 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 18px; }
+  h2 { font-size: 21px; margin: 32px 0 14px; display: flex; align-items: center; gap: 10px; }
+  .pill { font-size: 11px; font-family: Menlo, monospace; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .pill.live { background: #dcfce7; color: #166534; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
   .card {
     background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--teal);
     border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px;
     box-shadow: 0 8px 24px rgba(15,34,56,0.05);
   }
-  .card.basics { border-top-color: #6366f1; }
-  .card.ep2 { border-top-color: var(--orange); }
-  .card.ep3 { border-top-color: var(--green); }
+  .card.basics { border-top-color: var(--indigo); }
+  .card.orange { border-top-color: var(--orange); }
+  .card.green { border-top-color: var(--green); }
   .ver { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--teal); }
-  .card.basics .ver { color: #4f46e5; }
-  .card.ep2 .ver { color: var(--orange); }
-  .card.ep3 .ver { color: var(--green); }
+  .card.basics .ver { color: var(--indigo); }
+  .card.orange .ver { color: var(--orange); }
+  .card.green .ver { color: var(--green); }
   .card h3 { margin: 0; font-size: 19px; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
   .btn {
@@ -41,84 +43,80 @@
     border-radius: 10px; font-weight: 700; font-size: 14px; background: #0b2e4d; color: #fff; margin-top: 6px;
   }
   .btn:hover { background: var(--teal); }
-  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
-  th, td { padding: 13px 18px; text-align: left; border-top: 1px solid #edf2f7; font-size: 14px; }
-  th { background: #0f2942; color: #fff; border-top: none; font-family: 'SF Mono', Menlo, monospace; font-size: 12px; letter-spacing: 1px; }
-  footer { margin-top: 38px; text-align: center; font-size: 13px; color: var(--muted); }
+  .soon {
+    background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 18px 22px; color: var(--muted); font-size: 14px;
+  }
+  footer { margin-top: 40px; text-align: center; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="eyebrow">GHOST PROTOCOL: ZERO TRUST • ABC HOSPITAL LABS</div>
-    <h1>Watchdog Interactive Labs</h1>
-    <p>Start with the <strong>Basics Lab</strong> if you're new to ML words like <em>Weight</em>, <em>Bias</em>, or <em>Threshold</em> — then open the lab that matches each episode.</p>
+    <h1>Watchdog Interactive Playground</h1>
+    <p>Organized by season — start with the <strong>Basics Lab</strong>, then play each <strong>Season 1</strong> lab alongside the episodes. Plain English, light math, real-world ML Security.</p>
   </header>
 
-  <h2>Choose a Lab</h2>
+  <h2>Start Here <span class="pill live">LIVE</span></h2>
   <div class="grid">
     <div class="card basics">
-      <div class="ver">START HERE • NO PREREQUISITES</div>
-      <h3>Basics Lab</h3>
-      <p>Learn <strong>Feature</strong>, <strong>Label</strong>, <strong>Weight</strong>, <strong>Bias</strong>, <strong>Threshold</strong>, and False Positive/Negative by tapping & sliding — zero formulas.</p>
-      <a class="btn" href="basics_lab.html">Open Basics Lab →</a>
-    </div>
-    <div class="card">
-      <div class="ver">LAB 1 • EPISODE 1 • WATCHDOG v1.0</div>
-      <h3>Keyword Rules vs Sender Check</h3>
-      <p>Toggle between the old <code>"password"</code> rule, panic Rule 04, and sender verification to see why Ward 3's blood got blocked.</p>
-      <a class="btn" href="lab_rules.html">Open Lab 1 (Ep 1) →</a>
-    </div>
-    <div class="card ep2">
-      <div class="ver">LAB 2 • EPISODE 2 • WATCHDOG v1.5</div>
-      <h3>Data Poisoning Lab</h3>
-      <p>Flip <code>PHISHING</code> labels to <code>SAFE</code> inside <code>LEGACY_2023</code> and watch accuracy hit 96% on lies while real attacks walk in.</p>
-      <a class="btn" href="lab_poisoning.html">Open Lab 2 (Ep 2) →</a>
-    </div>
-    <div class="card ep3">
-      <div class="ver">LAB 3 • EPISODES 3 & 4 • v2.0–v2.1</div>
-      <h3>Weight, Bias & Threshold</h3>
-      <p>Drag live sliders across ABC Hospital emails. Check <code>0.91 BLOCK</code> vs <code>0.18 DELIVER</code> and tune the cutoff line yourself.</p>
-      <a class="btn" href="lab_weights.html">Open Lab 3 (Ep 3 & 4) →</a>
-    </div>
-  </div>
-
-  <h2>How ML Models Think (Model Labs)</h2>
-  <div class="grid">
-    <div class="card">
-      <div class="ver">MODEL LAB • DECISION TREES</div>
-      <h3>Decision Tree Flowchart</h3>
-      <p>Pick an ABC Hospital email and watch Watchdog walk down yes/no questions step by step — super easy to audit.</p>
-      <a class="btn" href="lab_tree.html">Open Decision Tree Lab →</a>
-    </div>
-    <div class="card ep3">
-      <div class="ver">MODEL LAB • RANDOM FOREST</div>
-      <h3>Random Forest Committee</h3>
-      <p>See why 1 stubborn tree gets fooled — and why a committee of 5 diverse trees votes accurately.</p>
-      <a class="btn" href="lab_forest.html">Open Random Forest Lab →</a>
+      <div class="ver">BASICS • NO PREREQUISITES</div>
+      <h3>ML Security Basics Lab</h3>
+      <p>Tap and slide to feel <strong>Feature</strong>, <strong>Label</strong>, <strong>Weight</strong>, <strong>Bias</strong>, <strong>Threshold</strong>, and False Positive vs Negative.</p>
+      <a class="btn" href="basics/">Open Basics Lab →</a>
     </div>
     <div class="card basics">
-      <div class="ver">SCENARIO GAME • MODEL SELECTION</div>
+      <div class="ver">BONUS • MODEL SELECTION</div>
       <h3>Which Model Should You Pick?</h3>
-      <p>Match 6 real ABC Hospital security problems to Rules, Linear, Trees, Forest, CNN, or RNN/Transformer.</p>
-      <a class="btn" href="lab_picker.html">Open Model Picker →</a>
+      <p>Match 6 ABC Hospital scenarios to Static Rules, Linear Scoring, Decision Trees, Random Forest, CNN, or RNN/Transformer.</p>
+      <a class="btn" href="season-1/model-picker.html">Open Model Picker →</a>
     </div>
   </div>
 
-  <h2>Which Lab Matches Which Episode?</h2>
-  <table>
-    <thead>
-      <tr><th>Lab</th><th>Episode</th><th>Watchdog Version</th><th>What You Learn (Plain English)</th></tr>
-    </thead>
-    <tbody>
-      <tr><td><strong><a href="basics_lab.html" style="color:#4f46e5">Basics Lab</a></strong></td><td>Before Ep 1 (optional)</td><td>—</td><td>Feature, Label, Weight, Bias, Threshold, False Positive vs Negative</td></tr>
-      <tr><td><strong><a href="lab_rules.html" style="color:#0088a3">Lab 1</a></strong></td><td>Episode 1: <em>The Night the Rules Broke</em></td><td><code>v1.0</code></td><td>Why static keyword rules miss attacks and panic rules block real emergencies</td></tr>
-      <tr><td><strong><a href="lab_poisoning.html" style="color:#c2410c">Lab 2</a></strong></td><td>Episode 2: <em>Ghosts in the Pipeline</em></td><td><code>v1.5</code></td><td>Data poisoning — how flipped labels create fake 96% confidence</td></tr>
-      <tr><td><strong><a href="lab_weights.html" style="color:#15803d">Lab 3</a></strong></td><td>Episode 3 (<em>Weighing the Clues</em>) &amp; Episode 4 (<em>The Threshold</em>)</td><td><code>v2.0 → v2.1</code></td><td>Weighing multiple clues together, Bias (starting suspicion), and Threshold (cutoff line)</td></tr>
-    </tbody>
-  </table>
+  <h2>Season 1 — How Watchdog Learns to See (Ep 1–13) <span class="pill live">5 LABS LIVE</span></h2>
+  <div class="grid">
+    <div class="card">
+      <div class="ver">LAB 01 • EPISODE 1 • WATCHDOG v1.0</div>
+      <h3>Static Rules vs Sender Check</h3>
+      <p>Why the <code>"password"</code> rule missed Karan — and why panic Rule 04 blocked Ward 3's blood.</p>
+      <a class="btn" href="season-1/lab-01-rules.html">Open Lab 01 →</a>
+    </div>
+    <div class="card orange">
+      <div class="ver">LAB 02 • EPISODE 2 • WATCHDOG v1.5</div>
+      <h3>Data Poisoning Lab</h3>
+      <p>Flip <code>PHISHING</code> labels to <code>SAFE</code> and watch accuracy hit 96% on lies.</p>
+      <a class="btn" href="season-1/lab-02-poisoning.html">Open Lab 02 →</a>
+    </div>
+    <div class="card green">
+      <div class="ver">LAB 03 • EPISODES 3 &amp; 4 • v2.0–v2.1</div>
+      <h3>Weights, Bias &amp; Threshold</h3>
+      <p>Drag live sliders across hospital emails. Check <code>0.91 BLOCK</code> vs <code>0.18 DELIVER</code>.</p>
+      <a class="btn" href="season-1/lab-03-weights.html">Open Lab 03 →</a>
+    </div>
+    <div class="card">
+      <div class="ver">LAB 04 • EPISODES 5 &amp; 6 • v2.2–v2.2.5</div>
+      <h3>Decision Tree Flowchart</h3>
+      <p>Trace Watchdog's yes/no questions step by step — pairs with Ep 6 Gini Impurity math.</p>
+      <a class="btn" href="season-1/lab-04-tree.html">Open Lab 04 →</a>
+    </div>
+    <div class="card green">
+      <div class="ver">LAB 05 • EPISODE 7 • WATCHDOG v2.3</div>
+      <h3>Random Forest Committee</h3>
+      <p>See why 1 stubborn tree gets fooled while 5 diverse trees vote accurately.</p>
+      <a class="btn" href="season-1/lab-05-forest.html">Open Lab 05 →</a>
+    </div>
+  </div>
 
-  <footer>Ghost Protocol: Zero Trust • Plain-English ML Security for beginners to engineers.</footer>
+  <h2>Season 2 — Vision, Sequences &amp; Hidden Triggers <span class="pill">COMING SOON</span></h2>
+  <div class="soon">CNNs (tampered receipt scans), RNNs/Transformers (log chains), Adversarial Evasion, Backdoor Triggers, and Anomaly Detection.</div>
+
+  <h2>Season 3 — Fairness, Human Bias &amp; Audit Trails <span class="pill">COMING SOON</span></h2>
+  <div class="soon">Data/Human Bias vs Mathematical Bias, Explainability, and Human-in-the-Loop incident review.</div>
+
+  <h2>Season 4 — Zero Trust for Modern AI &amp; LLMs <span class="pill">COMING SOON</span></h2>
+  <div class="soon">Prompt injection, data leakage, guardrails, and the final Red-vs-Blue Watchdog v4.0 capstone.</div>
+
+  <footer>Ghost Protocol: Zero Trust • Plain-English ML Security Playground.</footer>
 </div>
 </body>
 </html>
