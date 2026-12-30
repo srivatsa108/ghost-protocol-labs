@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 3 (Episodes 3 & 4): Weight, Bias & Threshold — Watchdog v2.0</title>
+<style>
+  :root {
+    --bg: #f4f8fb; --card: #fff; --ink: #0f2238; --muted: #4b657e;
+    --teal: #0088a3; --orange: #c2410c; --red: #dc2626; --green: #15803d; --border: #d7e3ed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  a.back { color: var(--teal); text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { margin: 12px 0 6px; font-size: 32px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .layout { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: 0 8px 24px rgba(15,34,56,0.05); }
+  .panel h2 { margin: 0 0 14px; font-size: 18px; }
+  .slider-row { margin-bottom: 16px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .slider-head .val { font-family: 'SF Mono', Menlo, monospace; }
+  input[type=range] { width: 100%; accent-color: var(--teal); }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button {
+    border: none; padding: 9px 12px; border-radius: 9px; font-weight: 700; cursor: pointer;
+    background: #0b2e4d; color: #fff; font-size: 13px;
+  }
+  button.alt { background: #e2e8f0; color: #0f2238; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+  .kpi .k { font-size: 11px; font-family: Menlo, monospace; color: var(--muted); letter-spacing: 1px; }
+  .kpi .v { font-size: 28px; font-weight: 800; margin-top: 4px; }
+  .email {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; background: #fff;
+  }
+  .email.fp { border-left: 6px solid var(--orange); background: #fff7ed; }
+  .email.fn { border-left: 6px solid var(--red); background: #fef2f2; }
+  .email.ok { border-left: 6px solid var(--green); }
+  .email .title { font-weight: 700; font-size: 15px; }
+  .email .meta { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: Menlo, monospace; }
+  .scorebox { text-align: right; min-width: 130px; }
+  .score { font-family: 'SF Mono', Menlo, monospace; font-size: 22px; font-weight: 800; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800;
+    font-family: Menlo, monospace; color: #fff; margin-top: 4px;
+  }
+  .badge.block { background: var(--red); } .badge.allow { background: var(--green); }
+  .note { margin-top: 18px; background: #eafaf0; border-left: 6px solid var(--green); padding: 14px 18px; border-radius: 10px; font-size: 14px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Watchdog Playground</a>
+  <h1>Lab 3 (Episodes 3 & 4): Weight, Bias & Threshold (<code>Watchdog v2.0</code>)</h1>
+  <p class="sub">No heavy math — just drag the sliders and watch how <strong>Weights</strong> (clue strength), <strong>Bias</strong> (starting suspicion), and <strong>Threshold</strong> (cutoff line) change Watchdog's decisions on ABC Hospital emails.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Watchdog Controls</h2>
+      <div class="slider-row">
+        <div class="slider-head"><span>Spoofed Sender Domain (w₁)</span><span class="val" id="vw1">+0.42</span></div>
+        <input type="range" id="w1" min="-0.8" max="0.8" step="0.01" value="0.42">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Reply-To Mismatch (w₂)</span><span class="val" id="vw2">+0.28</span></div>
+        <input type="range" id="w2" min="-0.8" max="0.8" step="0.01" value="0.28">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Odd-Hour Service Login (w₃)</span><span class="val" id="vw3">+0.21</span></div>
+        <input type="range" id="w3" min="-0.8" max="0.8" step="0.01" value="0.21">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Verified Blood Request (w₄)</span><span class="val" id="vw4">−0.45</span></div>
+        <input type="range" id="w4" min="-0.8" max="0.4" step="0.01" value="-0.45">
+      </div>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0">
+      <div class="slider-row">
+        <div class="slider-head"><span>Bias — Starting Suspicion (b)</span><span class="val" id="vb">0.00</span></div>
+        <input type="range" id="bias" min="-0.4" max="0.6" step="0.01" value="0.00">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Threshold — Block Cutoff</span><span class="val" id="vt">0.50</span></div>
+        <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.50">
+      </div>
+      <div class="presets">
+        <button onclick="preset(0.42,0.28,0.21,-0.45,0,0.5)">Ep 3 Exact Weights</button>
+        <button class="alt" onclick="preset(0.42,0.28,0.21,-0.45,0.45,0.4)">Panic Mode (High Bias)</button>
+        <button class="alt" onclick="preset(0.15,0.1,0.05,-0.55,-0.1,0.65)">Too Lenient</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="summary">
+        <div class="kpi"><div class="k">CORRECT</div><div class="v" id="okCount" style="color:var(--green)">5/5</div></div>
+        <div class="kpi"><div class="k">FALSE POSITIVES (BLOOD BLOCKED)</div><div class="v" id="fpCount" style="color:var(--orange)">0</div></div>
+        <div class="kpi"><div class="k">FALSE NEGATIVES (ATTACK MISSED)</div><div class="v" id="fnCount" style="color:var(--red)">0</div></div>
+      </div>
+      <div id="list"></div>
+      <div class="note">
+        <strong>Check the Ep 3 Math:</strong><br>
+        • Fake duty roster: <code>0.42 + 0.28 + 0.21 = 0.91</code> → <strong>BLOCK</strong><br>
+        • Real Ward 3 O-negative blood: <code>0.42 + 0.21 − 0.45 = 0.18</code> → <strong>DELIVER</strong><br>
+        <em>Gita 6.5 Anchor:</em> Lift yourself with a steady mind — adjust weights with evidence, never ego or panic.
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const emails = [
+    { name: 'Fake Staff Duty Roster (Karan)', truth: 'BLOCK', f: [1, 1, 1, 0], note: 'spoofed + reply-to mismatch + 2:14 AM login' },
+    { name: 'Ward 3 O-Negative Blood Request', truth: 'ALLOW', f: [1, 0, 1, 1], note: 'external forward + odd hour + VERIFIED blood bank' },
+    { name: 'Admin Portal Reset Link (Spoofed)', truth: 'BLOCK', f: [1, 1, 0, 0], note: 'spoofed + reply-to mismatch' },
+    { name: 'Night Nurse Shift Handover', truth: 'ALLOW', f: [0, 0, 1, 0], note: 'normal odd-hour shift mail' },
+    { name: 'Morning Lab Summary (Internal)', truth: 'ALLOW', f: [0, 0, 0, 1], note: 'verified hospital sender' },
+  ];
+  const ids = ['w1','w2','w3','w4','bias','thr'];
+  function fmt(n) { return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(2); }
+  function update() {
+    const w = [1,2,3,4].map(i => parseFloat(document.getElementById('w'+i).value));
+    const b = parseFloat(document.getElementById('bias').value);
+    const t = parseFloat(document.getElementById('thr').value);
+    document.getElementById('vw1').textContent = fmt(w[0]);
+    document.getElementById('vw2').textContent = fmt(w[1]);
+    document.getElementById('vw3').textContent = fmt(w[2]);
+    document.getElementById('vw4').textContent = fmt(w[3]);
+    document.getElementById('vb').textContent = fmt(b);
+    document.getElementById('vt').textContent = t.toFixed(2);
+
+    let ok = 0, fp = 0, fn = 0;
+    document.getElementById('list').innerHTML = emails.map(e => {
+      const score = b + w[0]*e.f[0] + w[1]*e.f[1] + w[2]*e.f[2] + w[3]*e.f[3];
+      const pred = score >= t ? 'BLOCK' : 'ALLOW';
+      let cls = 'ok', tag = '';
+      if (pred === e.truth) ok++;
+      else if (pred === 'BLOCK' && e.truth === 'ALLOW') { fp++; cls = 'fp'; tag = ' • FALSE POSITIVE!'; }
+      else { fn++; cls = 'fn'; tag = ' • FALSE NEGATIVE!'; }
+      return `<div class="email ${cls}">
+        <div>
+          <div class="title">${e.name}${tag}</div>
+          <div class="meta">${e.note} • Truth: ${e.truth}</div>
+        </div>
+        <div class="scorebox">
+          <div class="score">${score.toFixed(2)}</div>
+          <span class="badge ${pred==='BLOCK'?'block':'allow'}">${pred}</span>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('okCount').textContent = `${ok}/${emails.length}`;
+    document.getElementById('fpCount').textContent = fp;
+    document.getElementById('fnCount').textContent = fn;
+  }
+  function preset(w1,w2,w3,w4,b,t) {
+    document.getElementById('w1').value = w1;
+    document.getElementById('w2').value = w2;
+    document.getElementById('w3').value = w3;
+    document.getElementById('w4').value = w4;
+    document.getElementById('bias').value = b;
+    document.getElementById('thr').value = t;
+    update();
+  }
+  ids.forEach(id => document.getElementById(id).addEventListener('input', update));
+  update();
+</script>
+</body>
+</html>

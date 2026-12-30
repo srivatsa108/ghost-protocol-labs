@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basics Lab — Learn Every ML Security Word First | Ghost Protocol</title>
+<style>
+  :root {
+    --bg: #f4f8fb; --card: #fff; --ink: #0f2238; --muted: #4b657e;
+    --teal: #0088a3; --orange: #c2410c; --red: #dc2626; --green: #15803d; --border: #d7e3ed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; line-height: 1.5; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 32px 24px 64px; }
+  a.back { color: var(--teal); text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { margin: 12px 0 6px; font-size: 34px; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-left: 6px solid var(--teal);
+    border-radius: 14px; padding: 22px 24px; margin-bottom: 18px;
+    box-shadow: 0 6px 20px rgba(15,34,56,0.04);
+  }
+  .card.orange { border-left-color: var(--orange); }
+  .card.green { border-left-color: var(--green); }
+  .card.red { border-left-color: var(--red); }
+  .tag { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; font-weight: 800; color: var(--teal); letter-spacing: 1px; }
+  .card.orange .tag { color: var(--orange); }
+  .card.green .tag { color: var(--green); }
+  .card.red .tag { color: var(--red); }
+  .card h2 { margin: 4px 0 8px; font-size: 21px; }
+  .card p { margin: 0 0 12px; color: #334155; font-size: 15px; }
+  .try {
+    background: #f1f6fa; border-radius: 10px; padding: 14px 16px; font-size: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  button {
+    border: none; padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    background: #0b2e4d; color: #fff; font-size: 13px;
+  }
+  button.on { background: var(--green); }
+  button.bad { background: var(--red); }
+  .pill { font-family: Menlo, monospace; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: #fff; border: 1px solid var(--border); }
+  .next { margin-top: 28px; text-align: center; }
+  .next a { display: inline-block; padding: 13px 24px; border-radius: 10px; background: #0b2e4d; color: #fff; text-decoration: none; font-weight: 700; }
+  input[type=range] { accent-color: var(--teal); width: 180px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to All Labs</a>
+  <h1>Basics Lab — Start Here (No Formulas!)</h1>
+  <p class="sub">Understand every word Watchdog uses in plain English before opening Episode Labs 1, 2, or 3.</p>
+
+  <div class="card">
+    <div class="tag">WORD 1 • FEATURE (A CLUE)</div>
+    <h2>Something Watchdog can notice in an email</h2>
+    <p>Think of Watchdog like a security guard checking a visitor badge. Each thing it notices — <em>"sent at 2:14 AM"</em> or <em>"fake sender name"</em> — is a <strong>feature</strong> (just a clue).</p>
+    <div class="try">
+      <span>Tap to toggle a clue ON or OFF:</span>
+      <button id="clueBtn" onclick="toggleClue()">Odd Hour (2:14 AM): OFF</button>
+      <span class="pill" id="clueOut">Clue not spotted</span>
+    </div>
+  </div>
+
+  <div class="card orange">
+    <div class="tag">WORD 2 • LABEL (THE ANSWER)</div>
+    <h2>What a human confirmed the email actually was</h2>
+    <p>Watchdog learns from past emails that a human already checked and stamped <strong>PHISHING</strong> (fake) or <strong>SAFE</strong> (real). That stamp is the <strong>label</strong>. If someone secretly flips those labels, Watchdog learns lies (that's <em>Data Poisoning</em> in Lab 2!).</p>
+    <div class="try">
+      <span>Flip the human stamp:</span>
+      <button id="lblBtn" class="bad" onclick="toggleLabel()">Label: PHISHING</button>
+      <span class="pill" id="lblOut">Watchdog learns: Block this pattern</span>
+    </div>
+  </div>
+
+  <div class="card green">
+    <div class="tag">WORD 3 • WEIGHT (CLUE STRENGTH)</div>
+    <h2>How loudly one clue votes</h2>
+    <p>Not every clue matters equally. A <strong>positive weight</strong> (<code>+</code>) pushes suspicion <strong>UP</strong> toward BLOCK. A <strong>negative weight</strong> (<code>−</code>) pushes suspicion <strong>DOWN</strong> toward ALLOW (like a verified blood-bank sender).</p>
+    <div class="try">
+      <span>Slide clue strength: <input type="range" id="wSlider" min="-0.6" max="0.6" step="0.05" value="0.40" oninput="updW()"></span>
+      <span class="pill" id="wOut">+0.40 → Pushes toward BLOCK</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tag">WORD 4 • BIAS (STARTING SUSPICION)</div>
+    <h2>How suspicious Watchdog is BEFORE reading a single word</h2>
+    <p>A relaxed guard starts at <code>0.0</code>. A panicked guard (high bias, e.g. <code>+0.45</code>) already suspects almost every email before even reading it!</p>
+    <div class="try">
+      <span>Slide starting suspicion: <input type="range" id="bSlider" min="-0.3" max="0.5" step="0.05" value="0.00" oninput="updB()"></span>
+      <span class="pill" id="bOut">0.00 → Neutral start</span>
+    </div>
+  </div>
+
+  <div class="card orange">
+    <div class="tag">WORD 5 • THRESHOLD (THE ALARM LINE)</div>
+    <h2>The cutoff score where Watchdog says BLOCK</h2>
+    <p>If an email scores <code>0.60</code> and your alarm line is <code>0.50</code>, it gets <strong>BLOCKED</strong>. If you raise the line to <code>0.80</code>, it gets <strong>ALLOWED</strong>.</p>
+    <div class="try">
+      <span>Email score = <strong>0.60</strong>. Move alarm line: <input type="range" id="tSlider" min="0.1" max="0.9" step="0.05" value="0.50" oninput="updT()"></span>
+      <span class="pill" id="tOut">Line 0.50 → BLOCKED</span>
+    </div>
+  </div>
+
+  <div class="card red">
+    <div class="tag">WORD 6 • TWO KINDS OF MISTAKES</div>
+    <h2>False Positive vs False Negative</h2>
+    <p><strong>False Positive:</strong> A <em>real emergency</em> (like Ward 3 O-negative blood) wrongly gets <strong>BLOCKED</strong> — a false alarm.<br>
+    <strong>False Negative:</strong> A <em>real attack</em> (like Karan's fake duty roster) wrongly gets <strong>ALLOWED</strong> — missed danger.</p>
+  </div>
+
+  <div class="next">
+    <a href="lab_rules.html">Ready? Open Lab 1 (Episode 1) →</a>
+  </div>
+</div>
+<script>
+  let clue = false, label = 'PHISHING';
+  function toggleClue() {
+    clue = !clue;
+    document.getElementById('clueBtn').textContent = 'Odd Hour (2:14 AM): ' + (clue ? 'ON' : 'OFF');
+    document.getElementById('clueBtn').className = clue ? 'on' : '';
+    document.getElementById('clueOut').textContent = clue ? 'Clue spotted! Adds suspicion' : 'Clue not spotted';
+  }
+  function toggleLabel() {
+    label = label === 'PHISHING' ? 'SAFE' : 'PHISHING';
+    const b = document.getElementById('lblBtn');
+    b.textContent = 'Label: ' + label;
+    b.className = label === 'PHISHING' ? 'bad' : 'on';
+    document.getElementById('lblOut').textContent = label === 'PHISHING' ? 'Watchdog learns: Block this pattern' : 'Watchdog learns: Trust this pattern';
+  }
+  function updW() {
+    const v = parseFloat(document.getElementById('wSlider').value);
+    const s = (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+    document.getElementById('wOut').textContent = v > 0 ? `${s} → Pushes toward BLOCK` : v < 0 ? `${s} → Pushes toward ALLOW` : `0.00 → Neutral (ignored)`;
+  }
+  function updB() {
+    const v = parseFloat(document.getElementById('bSlider').value);
+    const s = (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+    document.getElementById('bOut').textContent = v > 0.2 ? `${s} → Panicked start` : v < -0.1 ? `${s} → Very trusting start` : `${s} → Balanced start`;
+  }
+  function updT() {
+    const t = parseFloat(document.getElementById('tSlider').value);
+    document.getElementById('tOut').textContent = `Line ${t.toFixed(2)} → ${0.60 >= t ? 'BLOCKED' : 'ALLOWED'}`;
+  }
+</script>
+</body>
+</html>
