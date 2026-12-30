@@ -122,7 +122,7 @@
     <div id="curTask" style="font-size:13px;background:rgba(34,211,238,0.08);border:1px solid var(--cyan);border-radius:8px;padding:8px 10px;margin:0 0 10px"></div>
     <p class="mission">MISSION: Block all 3 attacks with 0 false alarms (toggle Ghost Mode for sneaky synonyms).</p>
     
-        <div class="ctrl"><input id="r1" type="text" value="password" aria-label="Rule 1 keyword" oninput="render()"></div>
+        <div class="ctrl"><input id="r1" type="text" placeholder="Rule 1 (e.g. password)" aria-label="Rule 1 keyword" oninput="render()"></div>
         <div class="ctrl"><input id="r2" type="text" placeholder="Rule 2 (e.g. roster)" aria-label="Rule 2 keyword" oninput="render()"></div>
         <div class="ctrl"><input id="r3" type="text" placeholder="Rule 3 (e.g. urgent)" aria-label="Rule 3 keyword" oninput="render()"></div>
         <div id="out"></div>
@@ -153,7 +153,7 @@ function saveXPState(st) {
   try { localStorage.setItem('cws_xp_v1', JSON.stringify(st)); } catch {}
 }
 function calcTotalXP(st) {
-  return Object.values(st).reduce((sum, v) => sum + (v.n ? 100 : 0) + (v.g ? 50 : 0), 0);
+  return Object.values(st).reduce((sum, v) => sum + (v.n ? 100 : 0) + (v.g ? 50 : 0) + (v.t || 0), 0);
 }
 function refreshXP() {
   const el = document.getElementById('xpPill');
@@ -237,7 +237,9 @@ window.ROOM={id:"ep01_rules",flag:"GP{EP01-RULES-ARE-NOT-ENOUGH}",tasks:[
   const KEY='gp_room_'+ROOM.id;
   const st=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}})();
   st.done=st.done||{}; st.hints=st.hints||{};
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){} syncGlobal();}
+  function syncGlobal(){try{const id=(typeof LAB_ID!=='undefined')?LAB_ID:ROOM.id.slice(0,4);const g=JSON.parse(localStorage.getItem('cws_xp_v1')||'{}');g[id]=Object.assign({},g[id],{t:xp(),r:current()<0?1:0});localStorage.setItem('cws_xp_v1',JSON.stringify(g));}catch(e){} if(typeof refreshXP==='function')refreshXP();}
+
   function S(){const n=id=>parseInt((document.getElementById(id)||{}).textContent||'0',10)||0;
     const b=document.getElementById('winBadge');return {c:n('sCaught'),m:n('sMissed'),f:n('sFA'),won:!!(b&&b.classList.contains('show')),ghost:typeof ghost!=='undefined'&&ghost};}
   window.S=S;
@@ -249,7 +251,7 @@ window.ROOM={id:"ep01_rules",flag:"GP{EP01-RULES-ARE-NOT-ENOUGH}",tasks:[
   function draw(){
     const ci=current(), total=ROOM.tasks.length, nd=Object.keys(st.done).length;
     cur.innerHTML= ci<0?'<b style="color:var(--ok)">ROOM COMPLETE</b> · scroll down for your flag':`<b>TASK ${ci+1}/${total}:</b> ${ROOM.tasks[ci].q}`;
-    let h=`<div class="row" style="border:none;padding-left:0"><span><b>ROOM TASKS</b> <small style="color:var(--muted)">${nd}/${total} done</small></span><span class="pill y">${xp()} XP</span></div>
+    let h=`<div class="row" style="border:none;padding-left:0"><span><b>ROOM TASKS</b> <small style="color:var(--muted)">${nd}/${total} done</small></span><span class="pill y">Room: ${xp()} XP</span></div>
       <div style="height:6px;background:#1e293b;border-radius:4px;margin:0 0 12px"><div style="height:6px;width:${Math.round(nd/total*100)}%;background:var(--cyan);border-radius:4px"></div></div>`;
     ROOM.tasks.forEach((k,i)=>{
       const done=!!st.done[i], locked=i>ci&&ci>=0, open=i===ci;
@@ -283,7 +285,7 @@ window.ROOM={id:"ep01_rules",flag:"GP{EP01-RULES-ARE-NOT-ENOUGH}",tasks:[
     reset(){st.done={};st.hints={};save();draw();GP.tick();}
   };
   if(typeof setScores==='function'){const orig=setScores; window.setScores=function(){orig.apply(this,arguments);GP.tick();};}
-  draw(); GP.tick();
+  syncGlobal(); draw(); GP.tick();
 })();
 </script>
 <!-- /GP-ROOM -->

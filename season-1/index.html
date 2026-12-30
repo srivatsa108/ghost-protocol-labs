@@ -20,10 +20,10 @@
 </style></head><body><div class="wrap">
 <a href="../index.html" style="color:#22D3EE;text-decoration:none;font-size:13px;font-weight:700">← Back to Playground Hub</a>
 <h1>Cyber with Sri — Season 1 Labs</h1>
-<p>15 playable, under-3-minute missions matching Episodes 1–15. Earn <strong>+100 XP</strong> per mission and <strong>+50 bonus XP</strong> in Ghost Mode.</p>
+<p>15 playable, under-3-minute missions matching Episodes 1–15. Earn <strong>+100 XP</strong> per mission, <strong>+50 bonus XP</strong> in Ghost Mode, and more for every room task you clear.</p>
 <div class="xpbar">
   <div class="xptop">
-    <span class="pts" id="xpTxt">0 / 2,250 XP</span>
+    <span class="pts" id="xpTxt">0 / 3,090 XP</span>
     <span id="cntTxt" style="color:#22D3EE">0 / 15 Labs Cleared</span>
     <button class="reset" onclick="resetXP()">Reset Points</button>
   </div>
@@ -52,13 +52,14 @@ function paint(){
     const v=st[el.dataset.lab]||{};
     if(v.n){ xp+=100; cleared++; el.classList.add('cleared'); }
     if(v.g) xp+=50;
+    xp+=v.t||0;
     const tag=el.querySelector('.done');
-    tag.textContent=v.g?'👻 +150':v.n?'✓ +100':'';
+    tag.textContent=(v.r?'🚩 ':'')+(v.g?'👻 +150':v.n?'✓ +100':'')+(v.t?' +'+v.t:'');
   });
-  document.getElementById('xpTxt').textContent=`${xp.toLocaleString()} / 2,250 XP`;
+  document.getElementById('xpTxt').textContent=`${xp.toLocaleString()} / 3,090 XP`;
   document.getElementById('cntTxt').textContent=`${cleared} / 15 Labs Cleared`;
-  document.getElementById('xpFill').style.width=`${Math.min(100,(xp/2250)*100)}%`;
+  document.getElementById('xpFill').style.width=`${Math.min(100,(xp/3090)*100)}%`;
 }
-function resetXP(){ try{localStorage.removeItem('cws_xp_v1');}catch{} paint(); }
+function resetXP(){ try{localStorage.removeItem('cws_xp_v1');Object.keys(localStorage).filter(k=>k.startsWith('gp_room_')).forEach(k=>localStorage.removeItem(k));}catch{} paint(); }
 paint();
 </script></body></html>
