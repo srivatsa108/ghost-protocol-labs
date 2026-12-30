@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ep 06: Decision Tree — Pick the Split — Cyber with Sri</title>
+<style>
+  :root {
+    --bg: #080d17; --panel: #0f172a; --panel2: #111c33; --border: #1e293b;
+    --cyan: #22D3EE; --violet: #8B5CF6; --yellow: #FACC15;
+    --text: #e2e8f0; --muted: #94a3b8; --ok: #34d399; --bad: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+    line-height: 1.45; min-height: 100vh;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 16px 14px 48px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 12px; font-size: 13px;
+  }
+  .brand { color: var(--cyan); font-family: ui-monospace, Menlo, monospace; font-weight: 800; letter-spacing: 1px; }
+  .ghost-toggle {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+    border-radius: 999px; border: 1px solid var(--violet); background: rgba(139,92,246,0.14);
+    color: #ddd6fe; font-weight: 700; cursor: pointer; font-size: 12px;
+  }
+  .ghost-toggle.on { background: var(--violet); color: #fff; }
+  button:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 2px solid var(--yellow); outline-offset: 2px;
+  }
+  h1 { margin: 4px 0 6px; font-size: clamp(22px, 5vw, 30px); letter-spacing: -0.3px; }
+  .intro { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .scores {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .sc {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 8px; text-align: center;
+  }
+  .sc .k { font-size: 11px; letter-spacing: 0.8px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .sc .v { font-size: 24px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, Menlo, monospace; }
+  .v.cyan { color: var(--cyan); } .v.violet { color: var(--violet); } .v.yellow { color: var(--yellow); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .mission { font-size: 13px; color: var(--yellow); font-weight: 700; margin: 0 0 10px; }
+  .ctrl { margin-bottom: 12px; }
+  label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  input[type=text] {
+    width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155;
+    background: #0b1220; color: var(--text); font-size: 14px; font-family: ui-monospace, Menlo, monospace;
+  }
+  .btn {
+    display: inline-block; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--cyan);
+    background: rgba(34,211,238,0.14); color: var(--cyan); font-weight: 800; font-size: 13px;
+    cursor: pointer; text-decoration: none;
+  }
+  .btn.solid { background: var(--cyan); color: #04101a; }
+  .btn.violet { border-color: var(--violet); background: rgba(139,92,246,0.16); color: #ddd6fe; }
+  .btn.active { background: var(--cyan); color: #04101a; }
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--border);
+    margin-bottom: 7px; font-size: 13px; flex-wrap: wrap;
+  }
+  .pill {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 6px;
+  }
+  .pill.c { background: rgba(34,211,238,0.2); color: var(--cyan); }
+  .pill.v { background: rgba(139,92,246,0.25); color: #ddd6fe; }
+  .pill.y { background: rgba(250,204,21,0.2); color: var(--yellow); }
+  .badge {
+    display: none; background: linear-gradient(135deg, rgba(34,211,238,0.2), rgba(139,92,246,0.22));
+    border: 1px solid var(--cyan); border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    text-align: center; font-weight: 800; color: #fff;
+  }
+  .badge.show { display: block; }
+  .badge span { color: var(--yellow); display: block; font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
+  .learned {
+    background: #0b1426; border-left: 4px solid var(--yellow); border-radius: 10px;
+    padding: 12px 14px; font-size: 13px; margin-bottom: 14px;
+  }
+  .learned h2 { margin: 0 0 6px; font-size: 13px; color: var(--yellow); letter-spacing: 0.8px; text-transform: uppercase; }
+  .learned ul { margin: 0; padding-left: 18px; color: #cbd5e1; }
+  .nav {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 13px; margin-top: 8px;
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cm-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .cm-box b { display: block; font-size: 22px; font-family: ui-monospace, Menlo, monospace; }
+  @media (max-width: 420px) { .scores { gap: 6px; } .sc .v { font-size: 20px; } .wrap { padding: 12px 10px 36px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="brand">CYBER WITH SRI • EP 06 LAB</span>
+    <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
+  </div>
+  <h1>Decision Tree — Pick the Split</h1>
+  <p class="intro">You have 10 synthetic emails mixed together (5 attacks, 5 safe).<br>Click the sharpest question to split them cleanly in one step.</p>
+
+  <div class="scores" role="status" aria-live="polite">
+    <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
+    <div class="sc"><div class="k">MISSED</div><div class="v violet" id="sMissed">0</div></div>
+    <div class="sc"><div class="k">FALSE ALARMS</div><div class="v yellow" id="sFA">0</div></div>
+  </div>
+
+  <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Tree Builder Badge — Cleanest split found!</div>
+
+  <div class="card">
+    <p class="mission">MISSION: Pick the best first split question so both sides become nearly pure.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn" onclick="pick('urgent')">Split: Contains "Urgent"?</button>
+          <button class="btn" onclick="pick('domain')">Split: Outside Domain?</button>
+          <button class="btn" onclick="pick('night')">Split: Sent at Night?</button>
+        </div><div id="out"></div>
+  </div>
+
+  <div class="learned">
+    <h2>What you learned</h2>
+    <ul>
+      <li>A Decision Tree asks yes/no questions one step at a time.</li><li>The best first question creates the purest possible child groups.</li><li>Readable branches make security decisions easy to audit.</li>
+    </ul>
+  </div>
+
+  <div class="nav">
+    <a class="btn" href="../index.html">← All Season 1 Labs</a>
+    <a class="btn violet" href="#watch-ep-06">Watch Episode 06</a>
+    <a class="btn solid" href="../ep07_gini_entropy/index.html">Next: Episode 07 →</a>
+  </div>
+</div>
+<script>
+let ghost = false;
+function setScores(c, m, f, won) {
+  document.getElementById('sCaught').textContent = c;
+  document.getElementById('sMissed').textContent = m;
+  document.getElementById('sFA').textContent = f;
+  document.getElementById('winBadge').classList.toggle('show', !!won);
+}
+function toggleGhost() {
+  ghost = !ghost;
+  const b = document.getElementById('ghostBtn');
+  b.textContent = 'Ghost Mode: ' + (ghost ? 'ON' : 'OFF');
+  b.classList.toggle('on', ghost);
+  b.setAttribute('aria-pressed', String(ghost));
+  if (typeof render === 'function') render();
+}
+
+        const opts = {
+          urgent: {l:'3 Atk / 2 Safe', r:'2 Atk / 3 Safe', c:3, m:2, f:2},
+          domain: {l:'5 Atk / 0 Safe', r:'0 Atk / 5 Safe', c:5, m:0, f:0},
+          night:  {l:'3 Atk / 3 Safe', r:'2 Atk / 2 Safe', c:3, m:2, f:3},
+        };
+        let choice = null;
+        function pick(k){ choice=k; render(); }
+        function render(){
+          if(!choice){ document.getElementById('out').innerHTML='<div class="row"><span>Choose a split question above.</span></div>'; setScores(0,5,0,false); return; }
+          const o = opts[choice];
+          document.getElementById('out').innerHTML =
+            `<div class="row"><span>YES group</span><span class="pill v">${o.l}</span></div>
+             <div class="row"><span>NO group</span><span class="pill c">${o.r}</span></div>`;
+          setScores(o.c, o.m, o.f, choice==='domain');
+        }
+        render();
+</script>
+</body>
+</html>

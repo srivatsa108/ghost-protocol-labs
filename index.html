@@ -3,120 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ghost Protocol: Zero Trust — Interactive ML Security Labs</title>
+<title>Cyber with Sri — Ghost Protocol Interactive Labs</title>
 <style>
-  :root {
-    --bg: #f4f8fb; --card: #fff; --ink: #0f2238; --muted: #4b657e;
-    --teal: #0088a3; --orange: #c2410c; --green: #15803d; --indigo: #4f46e5; --border: #d7e3ed;
-  }
+  :root { --bg: #080d17; --panel: #0f172a; --border: #1e293b; --cyan: #22D3EE; --violet: #8B5CF6; --yellow: #FACC15; --text: #e2e8f0; --muted: #94a3b8; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; line-height: 1.5; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; }
-  header {
-    background: linear-gradient(135deg, #0b2e4d 0%, #0e5b6e 100%);
-    color: #fff; padding: 38px 36px; border-radius: 20px; margin-bottom: 30px;
-    box-shadow: 0 18px 50px rgba(11,46,77,0.18);
-  }
-  .eyebrow { font-family: 'SF Mono', Menlo, monospace; font-size: 13px; letter-spacing: 3px; color: #7fe9ff; margin-bottom: 10px; }
-  h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 42px); }
-  header p { margin: 0; max-width: 720px; color: #dbeafe; font-size: 17px; }
-  h2 { font-size: 21px; margin: 32px 0 14px; display: flex; align-items: center; gap: 10px; }
-  .pill { font-size: 11px; font-family: Menlo, monospace; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
-  .pill.live { background: #dcfce7; color: #166534; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; line-height: 1.5; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 36px 18px 64px; }
+  .eyebrow { color: var(--cyan); font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 2px; font-weight: 800; }
+  h1 { margin: 8px 0 8px; font-size: clamp(28px, 5vw, 42px); }
+  p.lead { margin: 0 0 28px; color: var(--muted); max-width: 680px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
   .card {
-    background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--teal);
-    border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px;
-    box-shadow: 0 8px 24px rgba(15,34,56,0.05);
+    display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 16px;
+    background: var(--panel); border: 1px solid var(--border); text-decoration: none; color: var(--text);
   }
-  .card.basics { border-top-color: var(--indigo); }
-  .card.orange { border-top-color: var(--orange); }
-  .card.green { border-top-color: var(--green); }
-  .ver { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--teal); }
-  .card.basics .ver { color: var(--indigo); }
-  .card.orange .ver { color: var(--orange); }
-  .card.green .ver { color: var(--green); }
-  .card h3 { margin: 0; font-size: 19px; }
+  .card:hover { border-color: var(--cyan); }
+  .card b { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--yellow); letter-spacing: 1px; }
+  .card h2 { margin: 0; font-size: 20px; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
-  .btn {
-    display: inline-block; text-decoration: none; text-align: center; padding: 10px 14px;
-    border-radius: 10px; font-weight: 700; font-size: 14px; background: #0b2e4d; color: #fff; margin-top: 6px;
-  }
-  .btn:hover { background: var(--teal); }
-  .soon {
-    background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 18px 22px; color: var(--muted); font-size: 14px;
-  }
-  footer { margin-top: 40px; text-align: center; font-size: 13px; color: var(--muted); }
+  .card .go { color: var(--cyan); font-weight: 800; font-size: 14px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="eyebrow">GHOST PROTOCOL: ZERO TRUST • ABC HOSPITAL LABS</div>
-    <h1>Watchdog Interactive Playground</h1>
-    <p>Organized by season — start with the <strong>Basics Lab</strong>, then play each <strong>Season 1</strong> lab alongside the episodes. Plain English, light math, real-world ML Security.</p>
-  </header>
-
-  <h2>Start Here <span class="pill live">LIVE</span></h2>
+  <div class="eyebrow">CYBER WITH SRI • GHOST PROTOCOL: ZERO TRUST</div>
+  <h1>Interactive ML Security Playground</h1>
+  <p class="lead">Self-contained, offline-ready browser missions. Pick a season below — every lab runs on synthetic data, works on phone (375px) and desktop, and takes under 3 minutes.</p>
   <div class="grid">
-    <div class="card basics">
-      <div class="ver">BASICS • NO PREREQUISITES</div>
-      <h3>ML Security Basics Lab</h3>
-      <p>Tap and slide to feel <strong>Feature</strong>, <strong>Label</strong>, <strong>Weight</strong>, <strong>Bias</strong>, <strong>Threshold</strong>, and False Positive vs Negative.</p>
-      <a class="btn" href="basics/">Open Basics Lab →</a>
-    </div>
-    <div class="card basics">
-      <div class="ver">BONUS • MODEL SELECTION</div>
-      <h3>Which Model Should You Pick?</h3>
-      <p>Match 6 ABC Hospital scenarios to Static Rules, Linear Scoring, Decision Trees, Random Forest, CNN, or RNN/Transformer.</p>
-      <a class="btn" href="season-1/model-picker.html">Open Model Picker →</a>
-    </div>
+    <a class="card" href="basics/index.html">
+      <b>START HERE • NO FORMULAS</b>
+      <h2>ML Security Basics Lab</h2>
+      <p>Tap and slide to feel Feature, Label, Weight, Bias, Threshold, and False Positive vs False Negative.</p>
+      <span class="go">Open Basics Lab →</span>
+    </a>
+    <a class="card" href="season-1/index.html">
+      <b>SEASON 1 • 15 MISSIONS LIVE</b>
+      <h2>Ep 01–15 Playgrounds</h2>
+      <p>Rules, Data Poisoning, Weights, Threshold, Find-S, Tree, Gini vs Entropy, Forest, Train/Test, 99% Lie, Precision/Recall, Drift, Explainability, Red-Team &amp; Layered Defense.</p>
+      <span class="go">Open Season 1 (15 Labs) →</span>
+    </a>
+    <a class="card" href="season-1/model-picker.html">
+      <b>BONUS • SCENARIO GAME</b>
+      <h2>Which Model Should You Pick?</h2>
+      <p>Match 6 real hospital scenarios to Static Rules, Linear, Trees, Forest, CNN, or RNN/Transformer.</p>
+      <span class="go">Open Model Picker →</span>
+    </a>
   </div>
-
-  <h2>Season 1 — How Watchdog Learns to See (Ep 1–13) <span class="pill live">5 LABS LIVE</span></h2>
-  <div class="grid">
-    <div class="card">
-      <div class="ver">LAB 01 • EPISODE 1 • WATCHDOG v1.0</div>
-      <h3>Static Rules vs Sender Check</h3>
-      <p>Why the <code>"password"</code> rule missed Karan — and why panic Rule 04 blocked Ward 3's blood.</p>
-      <a class="btn" href="season-1/lab-01-rules.html">Open Lab 01 →</a>
-    </div>
-    <div class="card orange">
-      <div class="ver">LAB 02 • EPISODE 2 • WATCHDOG v1.5</div>
-      <h3>Data Poisoning Lab</h3>
-      <p>Flip <code>PHISHING</code> labels to <code>SAFE</code> and watch accuracy hit 96% on lies.</p>
-      <a class="btn" href="season-1/lab-02-poisoning.html">Open Lab 02 →</a>
-    </div>
-    <div class="card green">
-      <div class="ver">LAB 03 • EPISODES 3 &amp; 4 • v2.0–v2.1</div>
-      <h3>Weights, Bias &amp; Threshold</h3>
-      <p>Drag live sliders across hospital emails. Check <code>0.91 BLOCK</code> vs <code>0.18 DELIVER</code>.</p>
-      <a class="btn" href="season-1/lab-03-weights.html">Open Lab 03 →</a>
-    </div>
-    <div class="card">
-      <div class="ver">LAB 04 • EPISODES 5 &amp; 6 • v2.2–v2.2.5</div>
-      <h3>Decision Tree Flowchart</h3>
-      <p>Trace Watchdog's yes/no questions step by step — pairs with Ep 6 Gini Impurity math.</p>
-      <a class="btn" href="season-1/lab-04-tree.html">Open Lab 04 →</a>
-    </div>
-    <div class="card green">
-      <div class="ver">LAB 05 • EPISODE 7 • WATCHDOG v2.3</div>
-      <h3>Random Forest Committee</h3>
-      <p>See why 1 stubborn tree gets fooled while 5 diverse trees vote accurately.</p>
-      <a class="btn" href="season-1/lab-05-forest.html">Open Lab 05 →</a>
-    </div>
-  </div>
-
-  <h2>Season 2 — Vision, Sequences &amp; Hidden Triggers <span class="pill">COMING SOON</span></h2>
-  <div class="soon">CNNs (tampered receipt scans), RNNs/Transformers (log chains), Adversarial Evasion, Backdoor Triggers, and Anomaly Detection.</div>
-
-  <h2>Season 3 — Fairness, Human Bias &amp; Audit Trails <span class="pill">COMING SOON</span></h2>
-  <div class="soon">Data/Human Bias vs Mathematical Bias, Explainability, and Human-in-the-Loop incident review.</div>
-
-  <h2>Season 4 — Zero Trust for Modern AI &amp; LLMs <span class="pill">COMING SOON</span></h2>
-  <div class="soon">Prompt injection, data leakage, guardrails, and the final Red-vs-Blue Watchdog v4.0 capstone.</div>
-
-  <footer>Ghost Protocol: Zero Trust • Plain-English ML Security Playground.</footer>
 </div>
 </body>
 </html>
