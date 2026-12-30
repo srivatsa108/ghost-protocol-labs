@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which Model Should You Pick? — Interactive Scenario Game | Ghost Protocol</title>
+<style>
+  :root {
+    --bg: #f4f8fb; --card: #fff; --ink: #0f2238; --muted: #4b657e;
+    --teal: #0088a3; --orange: #c2410c; --red: #dc2626; --green: #15803d; --border: #d7e3ed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+  a.back { color: var(--teal); text-decoration: none; font-weight: 700; font-size: 14px; }
+  h1 { margin: 12px 0 6px; font-size: 32px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .score { font-family: Menlo, monospace; font-weight: 800; color: var(--teal); margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 8px 24px rgba(15,34,56,0.05); margin-bottom: 18px; }
+  .scenario { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .hint { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .opts button {
+    padding: 13px 14px; border-radius: 10px; border: 2px solid var(--border); background: #f8fafc;
+    font-weight: 700; cursor: pointer; font-size: 14px; text-align: left; color: var(--ink);
+  }
+  .opts button:hover { border-color: var(--teal); }
+  .fb { margin-top: 16px; padding: 14px 16px; border-radius: 10px; font-size: 14px; display: none; }
+  .fb.ok { display: block; background: #dcfce7; border-left: 5px solid var(--green); }
+  .fb.no { display: block; background: #fee2e2; border-left: 5px solid var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to All Labs</a>
+  <h1>Which Model Should You Pick?</h1>
+  <p class="sub">The #1 real-world ML Security skill: choosing the right tool for the hospital scenario — <em>before</em> writing a single line of code.</p>
+  <div class="score" id="score">Score: 0 / 6 answered</div>
+  <div id="quiz"></div>
+</div>
+<script>
+  const qs = [
+    {
+      s: '1. Check whether an email literally comes from @abchospital.in (exact match).',
+      hint: 'Zero ambiguity, exact yes/no rule.',
+      ans: 'Static Rule',
+      why: 'Exact known checks should stay simple Static Rules — fast, predictable, zero training data to poison.'
+    },
+    {
+      s: '2. Combine 4 clear email clues into one easy-to-audit suspicion score.',
+      hint: 'Watchdog v2.0 from Episode 3!',
+      ans: 'Linear / Logistic Scoring',
+      why: 'Linear/Logistic scoring gives each clue a clear weight (+0.42, −0.45) that any analyst can explain immediately.'
+    },
+    {
+      s: '3. Give SOC analysts a 5-second yes/no playbook they can read out loud.',
+      hint: 'Branching questions one step at a time.',
+      ans: 'Decision Tree',
+      why: 'Decision Trees turn decisions into a plain-English flowchart — great for audits and incident reviews.'
+    },
+    {
+      s: '4. Predict fraud across messy hospital logs with 40 mixed columns.',
+      hint: 'One single tree keeps memorizing noise.',
+      ans: 'Random Forest',
+      why: 'Random Forest combines many diverse trees so individual mistakes cancel out on messy tabular data.'
+    },
+    {
+      s: '5. Detect a brand-new payment receipt edit by scanning the receipt image.',
+      hint: 'Pixels, edges, and digit shapes.',
+      ans: 'CNN (Vision)',
+      why: 'CNNs slide small visual filters over images to spot tampered digits, stamps, and X-ray anomalies.'
+    },
+    {
+      s: '6. Spot an attack because of event ORDER: login → privilege grab → export.',
+      hint: 'Sequence over time matters!',
+      ans: 'RNN / Transformer',
+      why: 'Sequence models (RNNs / Transformers) remember order and context — ideal for log chains and LLM prompts.'
+    },
+  ];
+  const choices = ['Static Rule', 'Linear / Logistic Scoring', 'Decision Tree', 'Random Forest', 'CNN (Vision)', 'RNN / Transformer'];
+  const done = {};
+  function render() {
+    document.getElementById('quiz').innerHTML = qs.map((q, i) => `
+      <div class="card">
+        <div class="scenario">${q.s}</div>
+        <div class="hint">${q.hint}</div>
+        <div class="opts">
+          ${choices.map(ch => `<button onclick="pick(${i}, '${ch}')">${ch}</button>`).join('')}
+        </div>
+        <div class="fb ${done[i] ? (done[i]===q.ans?'ok':'no') : ''}" id="fb${i}">
+          ${done[i] ? (done[i]===q.ans ? `<strong>✅ Spot on (${q.ans})!</strong> ${q.why}` : `<strong>Not quite — best pick is ${q.ans}.</strong> ${q.why}`) : ''}
+        </div>
+      </div>
+    `).join('');
+    const correct = Object.keys(done).filter(i => done[i] === qs[i].ans).length;
+    document.getElementById('score').textContent = `Score: ${correct} / ${qs.length} correct (${Object.keys(done).length} answered)`;
+  }
+  function pick(i, ch) { done[i] = ch; render(); }
+  render();
+</script>
+</body>
+</html>
