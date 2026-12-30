@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghost Protocol: Zero Trust — Interactive ML Security Playground</title>
+<style>
+  :root {
+    --bg: #f4f8fb;
+    --card: #ffffff;
+    --ink: #0f2238;
+    --muted: #4b657e;
+    --teal: #0088a3;
+    --orange: #c2410c;
+    --green: #15803d;
+    --red: #dc2626;
+    --border: #d7e3ed;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; }
+  header {
+    background: linear-gradient(135deg, #0b2e4d 0%, #0e5b6e 100%);
+    color: #fff;
+    padding: 40px 36px;
+    border-radius: 20px;
+    margin-bottom: 32px;
+    box-shadow: 0 18px 50px rgba(11,46,77,0.18);
+  }
+  .eyebrow {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: #7fe9ff;
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.5px; }
+  header p { margin: 0; max-width: 720px; color: #dbeafe; font-size: 17px; }
+  h2 { font-size: 22px; margin: 36px 0 16px; color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 5px solid var(--teal);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(15,34,56,0.05);
+  }
+  .card.ep2 { border-top-color: var(--orange); }
+  .card.ep3 { border-top-color: var(--green); }
+  .ver {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 1px;
+  }
+  .card.ep2 .ver { color: var(--orange); }
+  .card.ep3 .ver { color: var(--green); }
+  .card h3 { margin: 0; font-size: 20px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+    text-align: center;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    background: #0b2e4d;
+    color: #fff;
+    margin-top: 8px;
+  }
+  .btn:hover { background: var(--teal); }
+  .glossary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .g-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 16px;
+    padding: 14px 22px;
+    border-top: 1px solid #edf2f7;
+    align-items: baseline;
+  }
+  .g-row:first-child { border-top: none; }
+  .g-term { font-family: 'SF Mono', Menlo, monospace; font-weight: 800; color: var(--teal); font-size: 14px; }
+  footer { margin-top: 40px; text-align: center; font-size: 13px; color: var(--muted); }
+  @media (max-width: 600px) { .g-row { grid-template-columns: 1fr; gap: 4px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ABC HOSPITAL • BENGALURU • INTERACTIVE LABS</div>
+    <h1>Watchdog Playground</h1>
+    <p>Learn ML Security by actually breaking and fixing Watchdog — light math, plain English, real-world architecture decisions from Episodes 1 to 3.</p>
+  </header>
+
+  <h2>Watchdog Evolution (Click a Lab)</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="ver">EPISODE 01 • WATCHDOG v1.0</div>
+      <h3>The Night the Rules Broke</h3>
+      <p>See why static keyword rules miss fake duty rosters — and why a panic rule blocks Ward 3's O-negative blood request.</p>
+      <a class="btn" href="ep01_lab.html">Open Ep 1 Lab →</a>
+    </div>
+    <div class="card ep2">
+      <div class="ver">EPISODE 02 • WATCHDOG v1.5</div>
+      <h3>Data Poisoning Lab</h3>
+      <p>Flip <code>PHISHING</code> labels to <code>SAFE</code> inside <code>LEGACY_2023</code> and watch accuracy hit 96% on poisoned data while real attacks walk right in.</p>
+      <a class="btn" href="ep02_lab.html">Open Ep 2 Lab →</a>
+    </div>
+    <div class="card ep3">
+      <div class="ver">EPISODE 03 • WATCHDOG v2.0</div>
+      <h3>Weighing the Clues</h3>
+      <p>Drag live <strong>Weight</strong>, <strong>Bias</strong>, and <strong>Threshold</strong> sliders across ABC Hospital emails. Watch <code>0.91 BLOCK</code> vs <code>0.18 DELIVER</code> update instantly.</p>
+      <a class="btn" href="ep03_lab.html">Open Ep 3 Playground →</a>
+    </div>
+  </div>
+
+  <h2>Plain-English ML Security Glossary</h2>
+  <div class="glossary">
+    <div class="g-row"><div class="g-term">Feature</div><div>One measurable clue in an email or log (e.g., <em>spoofed sender domain</em>, <em>reply-to mismatch</em>, <em>odd-hour login</em>).</div></div>
+    <div class="g-row"><div class="g-term">Label</div><div>The ground-truth answer verified by a human: <strong>PHISHING</strong> or <strong>SAFE</strong>.</div></div>
+    <div class="g-row"><div class="g-term">Weight (w)</div><div>How loudly one clue votes. Positive (<code>+</code>) pushes toward <strong>BLOCK</strong>; negative (<code>−</code>) pushes toward <strong>ALLOW</strong>.</div></div>
+    <div class="g-row"><div class="g-term">Bias (b)</div><div>Watchdog's starting suspicion before reading a single clue.</div></div>
+    <div class="g-row"><div class="g-term">Threshold</div><div>The cutoff line: score at or above it → <strong>BLOCK</strong>, below it → <strong>ALLOW</strong>.</div></div>
+    <div class="g-row"><div class="g-term">False Positive</div><div>A real emergency (like Ward 3 blood mail) wrongly blocked.</div></div>
+    <div class="g-row"><div class="g-term">False Negative</div><div>A real attack (like Karan's fake duty roster) wrongly let through.</div></div>
+  </div>
+
+  <footer>Ghost Protocol: Zero Trust • Built for beginners to security engineers — zero textbook overload.</footer>
+</div>
+</body>
+</html>

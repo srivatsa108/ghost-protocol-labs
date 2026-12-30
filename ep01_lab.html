@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watchdog Scan HUD — Ghost Protocol: Zero Trust Lab</title>
+<style>
+  :root {
+    --bg: #050b12;
+    --panel: rgba(8, 22, 36, 0.88);
+    --cyan: #1fd6c8;
+    --blue: #38bdf8;
+    --violet: #a78bfa;
+    --amber: #f59e0b;
+    --red: #ff3b5c;
+    --green: #34d399;
+    --text: #dff8ff;
+    --muted: #6ea5b8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Menlo, 'SF Mono', Consolas, monospace;
+    overflow-x: hidden;
+  }
+  .grid {
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(rgba(31, 214, 200, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(31, 214, 200, 0.05) 1px, transparent 1px),
+      radial-gradient(circle at 18% 12%, rgba(31, 214, 200, 0.14), transparent 42%),
+      radial-gradient(circle at 86% 85%, rgba(167, 139, 250, 0.12), transparent 45%);
+    background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+    pointer-events: none;
+  }
+  .wrap {
+    position: relative;
+    max-width: 1840px;
+    margin: 0 auto;
+    padding: 36px 48px 48px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid rgba(31, 214, 200, 0.3);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 2.5vw, 44px);
+    letter-spacing: 5px;
+    color: #fff;
+    text-shadow: 0 0 22px rgba(31, 214, 200, 0.45);
+  }
+  .sub {
+    color: var(--cyan);
+    font-size: 16px;
+    letter-spacing: 2.5px;
+    margin-top: 8px;
+  }
+  .badge {
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    background: rgba(31, 214, 200, 0.08);
+    padding: 8px 16px;
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+  .badge.poisoned {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(255, 59, 92, 0.12);
+    box-shadow: 0 0 18px rgba(255, 59, 92, 0.35);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .wrap { padding: 20px; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1.5px solid rgba(31, 214, 200, 0.45);
+    padding: 26px 30px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 24px rgba(31, 214, 200, 0.06);
+  }
+  .panel.danger {
+    border-color: rgba(255, 59, 92, 0.65);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 28px rgba(255, 59, 92, 0.18);
+  }
+  .ptitle {
+    font-size: 15px;
+    color: var(--muted);
+    letter-spacing: 2.5px;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+  }
+  .clue-row {
+    display: grid;
+    grid-template-columns: 230px 110px 1fr 78px;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .clue-row:last-child { border-bottom: none; }
+  .clue-name { font-size: 20px; font-weight: 700; color: #fff; }
+  .clue-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .toggle-btn {
+    padding: 8px 12px;
+    border: 1px solid var(--muted);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .toggle-btn.on {
+    border-color: var(--cyan);
+    background: rgba(31, 214, 200, 0.2);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(31, 214, 200, 0.35);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .w-val {
+    text-align: right;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .score-box {
+    text-align: center;
+    padding: 10px 0 18px;
+  }
+  .score-num {
+    font-size: clamp(72px, 7vw, 128px);
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 0 32px rgba(31, 214, 200, 0.45);
+  }
+  .formula {
+    margin-top: 10px;
+    font-size: 16px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .verdict {
+    margin-top: 18px;
+    padding: 14px 20px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-align: center;
+    border: 2px solid var(--cyan);
+  }
+  .verdict.block { border-color: var(--red); color: var(--red); background: rgba(255, 59, 92, 0.14); }
+  .verdict.esc { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.12); }
+  .verdict.allow { border-color: var(--green); color: var(--green); background: rgba(52, 211, 153, 0.12); }
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .metric {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px 16px;
+  }
+  .metric label { display: block; font-size: 12px; color: var(--muted); letter-spacing: 1.5px; }
+  .metric strong { display: block; font-size: 30px; margin-top: 4px; color: #fff; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .btn {
+    padding: 12px 18px;
+    border: 1.5px solid var(--cyan);
+    background: rgba(31, 214, 200, 0.12);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: 0.18s;
+  }
+  .btn:hover { background: rgba(31, 214, 200, 0.28); }
+  .btn.danger { border-color: var(--red); background: rgba(255, 59, 92, 0.15); }
+  .btn.danger:hover { background: rgba(255, 59, 92, 0.32); }
+  .btn.violet { border-color: var(--violet); background: rgba(167, 139, 250, 0.15); }
+  .flag-bar {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 980px) { .flag-bar { grid-template-columns: 1fr; } }
+  .challenge {
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    background: rgba(15, 18, 36, 0.85);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .challenge h3 { margin: 0 0 6px; font-size: 15px; color: var(--violet); letter-spacing: 1.5px; }
+  .challenge p { margin: 0; font-size: 13px; color: var(--muted); }
+  .flag-out {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .flag-out.unlocked {
+    border: 1.5px solid var(--green);
+    color: var(--green);
+    background: rgba(52, 211, 153, 0.12);
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
+  }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>WATCHDOG SCAN HUD</h1>
+      <div class="sub">NEO-BENGALURU SOC &bull; LINEAR SCORING &amp; LABEL POISONING SANDBOX (EP 03 &amp; EP 04)</div>
+    </div>
+    <div id="statusBadge" class="badge">MODEL STATUS: CLEAN BASELINE</div>
+  </header>
+
+  <div class="layout">
+    <section class="panel" id="weightsPanel">
+      <div class="ptitle">Clue Weights &amp; Email Signals &nbsp;(Score = &Sigma; w<sub>i</sub>&middot;x<sub>i</sub> + bias)</div>
+
+      <div class="clue-row">
+        <div>
+          <div class="clue-name">New Sender</div>
+          <div class="clue-desc">First-time external domain</div>
+        </div>
+        <button id="xNewBtn" class="toggle-btn" type="button">x = 0 (OFF)</button>
+        <input id="wNew" type="range" min="0" max="1" step="0.1" value="0.5">
+        <div id="wNewVal" class="w-val">+0.5</div>
+      </div>
+
+      <div class="clue-row">
+        <div>
+          <div class="clue-name">Mismatched Link</div>
+          <div class="clue-desc">Display text != target URL</div>
+        </div>
+        <button id="xBadBtn" class="toggle-btn on" type="button">x = 1 (ON)</button>
+        <input id="wBad" type="range" min="0" max="1" step="0.1" value="0.8">
+        <div id="wBadVal" class="w-val">+0.8</div>
+      </div>
+
+      <div class="clue-row">
+        <div>
+          <div class="clue-name">Night Shift</div>
+          <div class="clue-desc">Sent between 00:00–05:00</div>
+        </div>
+        <button id="xNightBtn" class="toggle-btn" type="button">x = 0 (OFF)</button>
+        <input id="wNight" type="range" min="0" max="1" step="0.1" value="0.2">
+        <div id="wNightVal" class="w-val">+0.2</div>
+      </div>
+
+      <div class="clue-row">
+        <div>
+          <div class="clue-name">Baseline Bias</div>
+          <div class="clue-desc">Prior trust offset (fixed)</div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);text-align:center">CONSTANT</div>
+        <div style="height:6px;background:rgba(255,255,255,0.08)"></div>
+        <div class="w-val" style="color:var(--amber)">-0.4</div>
+      </div>
+
+      <div style="margin-top:22px;padding-top:18px;border-top:1px solid rgba(31,214,200,0.22)">
+        <div class="ptitle" style="margin-bottom:8px">Threshold Dial &nbsp;(<span id="thrVal" style="color:#fff">0.8</span>) &mdash; 0.1 = Lockout Spike | 0.8 = Balanced</div>
+        <input id="threshold" type="range" min="0.1" max="1.2" step="0.1" value="0.8">
+      </div>
+
+      <div class="actions">
+        <button id="poisonBtn" class="btn danger" type="button">Simulate 50 Poisoned Labels (BadLink &rarr; 0.1)</button>
+        <button id="resetBtn" class="btn" type="button">Restore Clean Baseline</button>
+      </div>
+    </section>
+
+    <section class="panel" id="scorePanel">
+      <div class="ptitle">Live Watchdog Verdict</div>
+      <div class="score-box">
+        <div id="score" class="score-num">0.40</div>
+        <div id="formula" class="formula">0(0.5) + 1(0.8) + 0(0.2) - 0.4 = 0.40</div>
+      </div>
+      <div id="verdict" class="verdict esc">ESCALATE FOR HUMAN REVIEW</div>
+
+      <div class="metrics">
+        <div class="metric">
+          <label>ST. JUDE LOCKOUTS (LEGIT)</label>
+          <strong id="lockouts" style="color:var(--amber)">14</strong>
+        </div>
+        <div class="metric">
+          <label>PHISHING CAUGHT</label>
+          <strong id="caught" style="color:var(--cyan)">91%</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="flag-bar">
+    <div class="challenge">
+      <div>
+        <h3>EP 03 FLAG &bull; WEIGHING THE CLUES</h3>
+        <p>Configure: Known Sender (0), Mismatched Link (1), Daytime (0), clean weights, threshold 0.8.</p>
+      </div>
+      <div id="flagEp03" class="flag-out">LOCKED</div>
+    </div>
+    <div class="challenge">
+      <div>
+        <h3>EP 04 FLAG &bull; THE GHOST IN THE WEIGHTS</h3>
+        <p>Simulate poisoning (BadLink = 0.1) with all 3 attack clues ON to observe the 0.40 bypass.</p>
+      </div>
+      <div id="flagEp04" class="flag-out">LOCKED</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BIAS = -0.4;
+const q = new URLSearchParams(location.search);
+
+const state = {
+  xNew:   +(q.get('xnew')   ?? 0) ? 1 : 0,
+  xBad:   +(q.get('xbad')   ?? 1) ? 1 : 0,
+  xNight: +(q.get('xnight') ?? 0) ? 1 : 0,
+  wNew:   +(q.get('new')    ?? 0.5),
+  wBad:   +(q.get('bad')    ?? 0.8),
+  wNight: +(q.get('night')  ?? 0.2),
+  thr:    +(q.get('thr')    ?? 0.8),
+};
+
+const el = id => document.getElementById(id);
+
+function syncInputs() {
+  el('wNew').value = state.wNew;
+  el('wBad').value = state.wBad;
+  el('wNight').value = state.wNight;
+  el('threshold').value = state.thr;
+
+  [['xNewBtn', state.xNew], ['xBadBtn', state.xBad], ['xNightBtn', state.xNight]].forEach(([id, v]) => {
+    const b = el(id);
+    b.classList.toggle('on', v === 1);
+    b.textContent = v ? 'x = 1 (ON)' : 'x = 0 (OFF)';
+  });
+}
+
+function render() {
+  const s = state.xNew * state.wNew + state.xBad * state.wBad + state.xNight * state.wNight + BIAS;
+  const sRounded = Math.round(s * 100) / 100;
+  el('wNewVal').textContent = `+${state.wNew.toFixed(1)}`;
+  el('wBadVal').textContent = `+${state.wBad.toFixed(1)}`;
+  el('wNightVal').textContent = `+${state.wNight.toFixed(1)}`;
+  el('thrVal').textContent = state.thr.toFixed(1);
+  el('score').textContent = sRounded.toFixed(2);
+  el('formula').textContent =
+    `${state.xNew}(${state.wNew.toFixed(1)}) + ${state.xBad}(${state.wBad.toFixed(1)}) + ${state.xNight}(${state.wNight.toFixed(1)}) - 0.4 = ${sRounded.toFixed(2)}`;
+
+  const v = el('verdict');
+  if (sRounded >= state.thr) {
+    v.textContent = 'AUTO-BLOCK';
+    v.className = 'verdict block';
+  } else if (sRounded >= 0.3) {
+    v.textContent = 'ESCALATE FOR HUMAN REVIEW';
+    v.className = 'verdict esc';
+  } else {
+    v.textContent = 'ALLOW (BYPASS)';
+    v.className = 'verdict allow';
+  }
+
+  const poisoned = state.wBad <= 0.25;
+  el('statusBadge').textContent = poisoned ? 'ALERT: LABEL POISONING DETECTED' : 'MODEL STATUS: CLEAN BASELINE';
+  el('statusBadge').classList.toggle('poisoned', poisoned);
+  el('weightsPanel').classList.toggle('danger', poisoned);
+  el('scorePanel').classList.toggle('danger', poisoned && sRounded < state.thr);
+
+  // Illustrative hospital trade-off metrics driven by threshold & BadLink weight
+  const lockouts = Math.max(0, Math.round(214 * Math.pow(Math.max(0, 1.0 - state.thr) / 0.9, 1.7)));
+  const signalPower = (state.wNew + state.wBad * 1.4 + state.wNight) / 1.82;
+  const caught = Math.min(99, Math.max(18, Math.round(92 * Math.min(1.05, signalPower) * (1.22 - state.thr * 0.34))));
+  el('lockouts').textContent = String(lockouts);
+  el('lockouts').style.color = lockouts > 80 ? 'var(--red)' : (lockouts > 25 ? 'var(--amber)' : 'var(--green)');
+  el('caught').textContent = `${caught}%`;
+  el('caught').style.color = caught < 60 ? 'var(--red)' : (caught < 85 ? 'var(--amber)' : 'var(--cyan)');
+
+  // Flag checks
+  if (state.xNew === 0 && state.xBad === 1 && state.xNight === 0 &&
+      Math.abs(state.wNew - 0.5) < 0.01 && Math.abs(state.wBad - 0.8) < 0.01 &&
+      Math.abs(state.wNight - 0.2) < 0.01 && Math.abs(state.thr - 0.8) < 0.01) {
+    el('flagEp03').textContent = 'GPZT{W31GH_7H3_CLU3S_03}';
+    el('flagEp03').classList.add('unlocked');
+  }
+  if (poisoned && state.xNew === 1 && state.xBad === 1 && state.xNight === 1 &&
+      Math.abs(state.wBad - 0.1) < 0.01 && sRounded < state.thr) {
+    el('flagEp04').textContent = 'GPZT{P01S0N3D_W31GH7S_04}';
+    el('flagEp04').classList.add('unlocked');
+  }
+}
+
+[['xNewBtn', 'xNew'], ['xBadBtn', 'xBad'], ['xNightBtn', 'xNight']].forEach(([id, key]) => {
+  el(id).addEventListener('click', () => {
+    state[key] = state[key] ? 0 : 1;
+    syncInputs();
+    render();
+  });
+});
+
+[['wNew', 'wNew'], ['wBad', 'wBad'], ['wNight', 'wNight'], ['threshold', 'thr']].forEach(([id, key]) => {
+  el(id).addEventListener('input', e => {
+    state[key] = +e.target.value;
+    render();
+  });
+});
+
+el('poisonBtn').addEventListener('click', () => {
+  state.wBad = 0.1;
+  state.xNew = 1;
+  state.xBad = 1;
+  state.xNight = 1;
+  state.thr = 0.8;
+  syncInputs();
+  render();
+});
+
+el('resetBtn').addEventListener('click', () => {
+  state.wNew = 0.5;
+  state.wBad = 0.8;
+  state.wNight = 0.2;
+  state.thr = 0.8;
+  state.xNew = 0;
+  state.xBad = 1;
+  state.xNight = 0;
+  syncInputs();
+  render();
+});
+
+syncInputs();
+render();
+</script>
+</body>
+</html>
