@@ -119,11 +119,14 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Red Team Badge — Think like an attacker to defend better!</div>
 
   <div class="card">
+    <div id="curTask" style="font-size:13px;background:rgba(34,211,238,0.08);border:1px solid var(--cyan);border-radius:8px;padding:8px 10px;margin:0 0 10px"></div>
     <p class="mission">MISSION: Lower the attack score below 0.50 — then notice which defender check would catch you.</p>
     
         <div id="toggles" style="display:grid;gap:8px;margin-bottom:10px"></div>
         <div class="row"><span>Evasion Score (need &lt; 0.50 to sneak past)</span><span class="pill v" id="sc">0.91</span></div>
   </div>
+
+  <div class="card" id="roomTasksCard"><div id="roomTasks"></div></div>
 
   <div class="learned">
     <h2>What you learned</h2>
@@ -202,5 +205,72 @@ function toggleGhost() {
         }
         render();
 </script>
+
+<!-- GP-ROOM -->
+<script>
+window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
+{type:'auto',q:'Play the Ghost: sneak an email past Watchdog using only 2 tricks.',check:s=>!s.ghost&&s.won&&tricks.filter(t=>t.on).length===2,hints:['You need a score below 0.50.','The two biggest tricks together take off 0.42.']},
+{type:'choice',q:'Which single trick lowered the score the most?',options:['Look-alike polite subject','Normal daytime sending','Trusted forwarding relay'],correct:0,hints:['Compare the numbers on each trick.']},
+{type:'auto',ghost:true,xp:20,q:'Ghost Mode: Watchdog starts stricter. Sneak past again.',check:s=>s.ghost&&s.won,hints:['Two tricks are no longer enough.','Turn on all three.']},
+{type:'choice',q:'You just found 3 tricks that beat Watchdog. What should defenders do with them?',options:['Add each trick to training data and checks so the model learns to catch it','Hide the results','Nothing: attackers always win'],correct:0,hints:['Why would defenders play the attacker at all?'],why:'Red-teaming turns the attacker\u2019s tricks into your next round of defences.'}
+]};
+</script>
+<script>
+/* Ghost Protocol mission engine: TryHackMe-style tasks, hints, XP and a flag. */
+(function(){
+  const ROOM=window.ROOM; if(!ROOM) return;
+  const KEY='gp_room_'+ROOM.id;
+  const st=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}})();
+  st.done=st.done||{}; st.hints=st.hints||{};
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+  function S(){const n=id=>parseInt((document.getElementById(id)||{}).textContent||'0',10)||0;
+    const b=document.getElementById('winBadge');return {c:n('sCaught'),m:n('sMissed'),f:n('sFA'),won:!!(b&&b.classList.contains('show')),ghost:typeof ghost!=='undefined'&&ghost};}
+  window.S=S;
+  const norm=v=>String(v).toLowerCase().replace(/[^a-z0-9.%-]+/g,' ').trim();
+  function xp(){let t=0;ROOM.tasks.forEach((k,i)=>{if(st.done[i])t+=(k.xp||10);t-=(st.hints[i]||0)*3;});return Math.max(0,t);}
+  function current(){return ROOM.tasks.findIndex((_,i)=>!st.done[i]);}
+  const box=document.getElementById('roomTasks'), cur=document.getElementById('curTask');
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function draw(){
+    const ci=current(), total=ROOM.tasks.length, nd=Object.keys(st.done).length;
+    cur.innerHTML= ci<0?'<b style="color:var(--ok)">ROOM COMPLETE</b> · scroll down for your flag':`<b>TASK ${ci+1}/${total}:</b> ${ROOM.tasks[ci].q}`;
+    let h=`<div class="row" style="border:none;padding-left:0"><span><b>ROOM TASKS</b> <small style="color:var(--muted)">${nd}/${total} done</small></span><span class="pill y">${xp()} XP</span></div>
+      <div style="height:6px;background:#1e293b;border-radius:4px;margin:0 0 12px"><div style="height:6px;width:${Math.round(nd/total*100)}%;background:var(--cyan);border-radius:4px"></div></div>`;
+    ROOM.tasks.forEach((k,i)=>{
+      const done=!!st.done[i], locked=i>ci&&ci>=0, open=i===ci;
+      h+=`<div class="task" style="border:1px solid ${done?'#14532d':open?'var(--cyan)':'var(--border)'};border-radius:10px;padding:10px 12px;margin-bottom:8px;opacity:${locked?0.45:1}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${done?'✓ ':locked?'🔒 ':''}Task ${i+1}${k.ghost?' · Ghost Mode':''}</b><small style="color:var(--muted)">${k.xp||10} XP</small></div>
+        <div style="font-size:14px;margin:4px 0">${locked?'Finish the task above to unlock.':k.q}</div>`;
+      if(open){
+        if(k.type==='text') h+=`<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="ans${i}" aria-label="Answer for task ${i+1}" placeholder="${esc(k.placeholder||'Your answer')}" onkeydown="if(event.key==='Enter')GP.submit(${i})"><button class="btn solid" onclick="GP.submit(${i})">Submit</button></div>`;
+        else if(k.type==='choice') h+=`<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${k.options.map((o,j)=>`<button class="btn" style="text-align:left" onclick="GP.choose(${i},${j})">${o}</button>`).join('')}</div>`;
+        else h+=`<div style="font-size:12px;color:var(--muted)">Do it in the lab above. This ticks itself when you succeed.</div>`;
+        h+=`<div id="fb${i}" style="font-size:13px;margin-top:6px;min-height:1em"></div>`;
+        const used=st.hints[i]||0;
+        k.hints.slice(0,used).forEach((t,j)=>h+=`<div style="font-size:13px;color:var(--yellow);margin-top:4px">Hint ${j+1}: ${t}</div>`);
+        if(used<k.hints.length) h+=`<button class="btn" style="margin-top:8px;font-size:12px;padding:6px 10px" onclick="GP.hint(${i})">Show hint ${used+1} of ${k.hints.length} (−3 XP)</button>`;
+      } else if(done&&k.why){ h+=`<div style="font-size:12px;color:var(--muted)">${k.why}</div>`; }
+      h+=`</div>`;
+    });
+    if(ci<0) h+=`<div class="badge show" style="display:block"><span>🚩 ROOM COMPLETE · ${xp()} XP</span>Flag: <code style="user-select:all">${ROOM.flag}</code></div>`;
+    h+=`<div style="text-align:right;margin-top:8px"><button class="btn" style="font-size:12px;padding:5px 9px" onclick="GP.reset()">Reset room progress</button></div>`;
+    box.innerHTML=h;
+  }
+  function complete(i){st.done[i]=1;save();draw();}
+  window.GP={
+    tick(){const ci=current(); if(ci<0)return; const k=ROOM.tasks[ci]; if(k.type==='auto'){let ok=false;try{ok=!!k.check(S());}catch(e){} if(ok)complete(ci);} else draw();},
+    submit(i){const el=document.getElementById('ans'+i), v=norm(el.value), k=ROOM.tasks[i], fb=document.getElementById('fb'+i);
+      const ok=k.answers.some(a=>typeof a==='number'?Math.abs(parseFloat(v)-a)<=(k.tol??0.011):norm(a)===v);
+      if(ok)complete(i); else {fb.style.color='var(--bad)';fb.textContent='Not quite. Check the lab and try again, or take a hint.';}},
+    choose(i,j){const k=ROOM.tasks[i], fb=document.getElementById('fb'+i);
+      if(j===k.correct)complete(i); else {fb.style.color='var(--bad)';fb.textContent=k.wrong&&k.wrong[j]?k.wrong[j]:'Not quite. Think about what you saw in the lab.';}},
+    hint(i){st.hints[i]=(st.hints[i]||0)+1;save();draw();},
+    reset(){st.done={};st.hints={};save();draw();GP.tick();}
+  };
+  if(typeof setScores==='function'){const orig=setScores; window.setScores=function(){orig.apply(this,arguments);GP.tick();};}
+  draw(); GP.tick();
+})();
+</script>
+<!-- /GP-ROOM -->
 </body>
 </html>
