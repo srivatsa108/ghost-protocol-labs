@@ -241,6 +241,7 @@ function toggleGhost() {
 
 <!-- GP-ROOM -->
 <script>
+window.ROOM_SOL={"0": "Turn on \"Look-alike polite subject\" and \"Trusted forwarding relay\". The score drops to 0.49.", "2": "With Ghost Mode on, turn on all three tricks. The score drops to 0.38."};
 window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
 {type:'auto',q:'Play the Ghost: sneak an email past Watchdog using only 2 tricks.',check:s=>!s.ghost&&s.won&&tricks.filter(t=>t.on).length===2,hints:['You need a score below 0.50.','The two biggest tricks together take off 0.42.']},
 {type:'choice',q:'Which single trick lowered the score the most?',options:['Look-alike polite subject','Normal daytime sending','Trusted forwarding relay'],correct:0,hints:['Compare the numbers on each trick.']},
@@ -254,7 +255,7 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
   const ROOM=window.ROOM; if(!ROOM) return;
   const KEY='gp_room_'+ROOM.id;
   const st=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}})();
-  st.done=st.done||{}; st.hints=st.hints||{};
+  st.done=st.done||{}; st.hints=st.hints||{}; st.sol=st.sol||{};
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){} syncGlobal();}
   function syncGlobal(){try{const id=(typeof LAB_ID!=='undefined')?LAB_ID:ROOM.id.slice(0,4);const g=JSON.parse(localStorage.getItem('cws_xp_v1')||'{}');g[id]=Object.assign({},g[id],{t:xp(),r:current()<0?1:0});localStorage.setItem('cws_xp_v1',JSON.stringify(g));}catch(e){} if(typeof refreshXP==='function')refreshXP();}
 
@@ -262,7 +263,9 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
     const b=document.getElementById('winBadge');return {c:n('sCaught'),m:n('sMissed'),f:n('sFA'),won:!!(b&&b.classList.contains('show')),ghost:typeof ghost!=='undefined'&&ghost};}
   window.S=S;
   const norm=v=>String(v).toLowerCase().replace(/[^a-z0-9.%-]+/g,' ').trim();
-  function xp(){let t=0;ROOM.tasks.forEach((k,i)=>{if(st.done[i])t+=(k.xp||10);t-=(st.hints[i]||0)*3;});return Math.max(0,t);}
+  function xp(){let t=0;ROOM.tasks.forEach((k,i)=>{if(st.done[i]&&!st.sol[i])t+=Math.max(0,(k.xp||10)-(st.hints[i]||0)*3);});return t;}
+  function solText(k,i){const S2=window.ROOM_SOL||{};if(S2[i])return S2[i];if(k.type==='choice')return 'The answer is: '+k.options[k.correct]+'.';if(k.type==='text')return 'The answer is: '+k.answers[0]+'.';return k.hints[k.hints.length-1];}
+  function watchHref(){const a=document.querySelector('.nav a.violet');return a?a.getAttribute('href'):'#';}
   function current(){return ROOM.tasks.findIndex((_,i)=>!st.done[i]);}
   const box=document.getElementById('roomTasks'), cur=document.getElementById('curTask');
   function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -274,7 +277,7 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
     ROOM.tasks.forEach((k,i)=>{
       const done=!!st.done[i], locked=i>ci&&ci>=0, open=i===ci;
       h+=`<div class="task${i===justDone?' just-done':''}" style="border:1px solid ${done?'var(--ok)':open?'var(--cyan)':'var(--border)'};border-radius:10px;padding:10px 12px;margin-bottom:8px;opacity:${locked?0.45:1}">
-        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${done?'✓ ':''}Task ${i+1}${k.ghost?' · Ghost Mode':''}</b><small style="color:var(--muted)">${k.xp||10} XP</small></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${done?'✓ ':''}Task ${i+1}${k.ghost?' · Ghost Mode':''}</b><small style="color:var(--muted)">${st.sol[i]?'0':(k.xp||10)} XP</small></div>
         <div style="font-size:14px;margin:4px 0">${locked?'Finish the task above to unlock.':k.q}</div>`;
       if(open){
         if(k.type==='text') h+=`<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="ans${i}" aria-label="Answer for task ${i+1}" placeholder="${esc(k.placeholder||'Your answer')}" onkeydown="if(event.key==='Enter')GP.submit(${i})"><button class="btn solid" onclick="GP.submit(${i})">Submit</button></div>`;
@@ -284,6 +287,8 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
         const used=st.hints[i]||0;
         k.hints.slice(0,used).forEach((t,j)=>h+=`<div style="font-size:13px;color:var(--yellow);margin-top:4px">Hint ${j+1}: ${t}</div>`);
         if(used<k.hints.length) h+=`<button class="btn" style="margin-top:8px;font-size:12px;padding:6px 10px" onclick="GP.hint(${i})">Show hint ${used+1} of ${k.hints.length} (−3 XP)</button>`;
+        else if(!st.sol[i]) h+=`<div style="margin-top:10px;font-size:13px;color:var(--muted)">Still stuck? <button class="btn" style="font-size:12px;padding:6px 10px;margin-left:4px" onclick="GP.solve(${i})">Show solution (task gives 0 XP)</button> <a href="${watchHref()}" style="color:var(--defend);margin-left:6px">Rewatch the episode</a></div>`;
+        if(st.sol[i]) h+=`<div style="margin-top:10px;padding:9px 11px;border-radius:8px;background:var(--warn-soft);font-size:13.5px"><b>Solution:</b> ${solText(k,i)}${k.why?'<br><span style="color:var(--muted)">Why: '+k.why+'</span>':''}${k.type==='auto'?`<div style="margin-top:8px"><button class="btn" style="font-size:12px;padding:6px 10px" onclick="GP.skip(${i})">Skip this task</button></div>`:''}</div>`;
       } else if(done&&k.why){ h+=`<div style="font-size:12px;color:var(--muted)">${k.why}</div>`; }
       h+=`</div>`;
     });
@@ -292,7 +297,7 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
     box.innerHTML=h;
   }
   let justDone=-1;
-  function complete(i){st.done[i]=1;justDone=i;save();draw();justDone=-1;if(window.xpFloat)xpFloat(ROOM.tasks[i].xp||10);}
+  function complete(i){st.done[i]=1;justDone=i;save();draw();justDone=-1;if(window.xpFloat&&!st.sol[i])xpFloat(Math.max(0,(ROOM.tasks[i].xp||10)-(st.hints[i]||0)*3));}
   window.GP={
     tick(){let guard=0;while(guard++<20){const ci=current(); if(ci<0)return; const k=ROOM.tasks[ci]; if(k.type!=='auto'){draw();return;} let ok=false;try{ok=!!k.check(S());}catch(e){} if(!ok)return; complete(ci);}},
     submit(i){const el=document.getElementById('ans'+i), v=norm(el.value), k=ROOM.tasks[i], fb=document.getElementById('fb'+i);
@@ -301,7 +306,9 @@ window.ROOM={id:"ep14_redteam",flag:"GP{EP14-THINK-LIKE-THE-GHOST}",tasks:[
     choose(i,j){const k=ROOM.tasks[i], fb=document.getElementById('fb'+i);
       if(j===k.correct){complete(i);GP.tick();} else {fb.style.color='var(--bad)';fb.textContent=k.wrong&&k.wrong[j]?k.wrong[j]:'Not quite. Think about what you saw in the lab.';}},
     hint(i){st.hints[i]=(st.hints[i]||0)+1;save();draw();},
-    reset(){st.done={};st.hints={};save();draw();GP.tick();}
+    solve(i){st.sol[i]=1;save();draw();},
+    skip(i){st.done[i]=1;save();draw();GP.tick();},
+    reset(){st.done={};st.hints={};st.sol={};save();draw();GP.tick();}
   };
   if(typeof setScores==='function'){const orig=setScores; window.setScores=function(){orig.apply(this,arguments);GP.tick();};}
   syncGlobal(); draw(); GP.tick();
