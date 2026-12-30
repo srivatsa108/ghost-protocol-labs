@@ -4,27 +4,61 @@
 <style>
   body{margin:0;background:#080d17;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}
   .wrap{max-width:960px;margin:0 auto;padding:28px 16px 60px}
-  h1{margin:0 0 6px;color:#22D3EE} p{margin:0 0 22px;color:#94a3b8}
+  h1{margin:0 0 6px;color:#22D3EE} p{margin:0 0 18px;color:#94a3b8}
+  .xpbar{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px 18px;margin-bottom:20px}
+  .xptop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:800;margin-bottom:10px}
+  .xptop .pts{color:#FACC15;font-size:18px}
+  .track{height:12px;background:#1e293b;border-radius:999px;overflow:hidden}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,#22D3EE,#8B5CF6);transition:width .3s}
+  .reset{background:transparent;border:1px solid #334155;color:#94a3b8;padding:4px 10px;border-radius:8px;cursor:pointer;font-size:11px}
   .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
   .c{display:block;padding:16px;border-radius:12px;background:#0f172a;border:1px solid #1e293b;text-decoration:none;color:#e2e8f0}
-  .c:hover{border-color:#22D3EE} .c b{display:block;color:#FACC15;font-family:monospace;font-size:12px;margin-bottom:4px}
+  .c:hover{border-color:#22D3EE} .c.cleared{border-color:#22D3EE}
+  .c b{display:flex;justify-content:space-between;color:#FACC15;font-family:monospace;font-size:12px;margin-bottom:4px}
+  .c em{font-style:normal;color:#34d399}
   .c span{font-weight:700;font-size:15px}
 </style></head><body><div class="wrap">
 <a href="../index.html" style="color:#22D3EE;text-decoration:none;font-size:13px;font-weight:700">← Back to Playground Hub</a>
 <h1>Cyber with Sri — Season 1 Labs</h1>
-<p>15 playable, under-3-minute missions matching Episodes 1–15. Works offline, mobile-ready, zero sign-up.</p>
-<div class="g"><a class="c" href="ep01_rules/index.html"><b>EP 01</b><span>Rules — Catch the Ghost</span></a>
-<a class="c" href="ep02_poisoning/index.html"><b>EP 02</b><span>Data Poisoning — Flip the Labels</span></a>
-<a class="c" href="ep03_weights/index.html"><b>EP 03</b><span>Weights — Clue Strength</span></a>
-<a class="c" href="ep04_threshold/index.html"><b>EP 04</b><span>Threshold — Slide the Alert Line</span></a>
-<a class="c" href="ep05_finds/index.html"><b>EP 05</b><span>Find-S — Narrow the Rule</span></a>
-<a class="c" href="ep06_tree/index.html"><b>EP 06</b><span>Decision Tree — Pick the Split</span></a>
-<a class="c" href="ep07_gini_entropy/index.html"><b>EP 07</b><span>Gini vs Entropy — Live Split Score</span></a>
-<a class="c" href="ep08_forest/index.html"><b>EP 08</b><span>Random Forest — 1 Tree vs 25</span></a>
-<a class="c" href="ep09_train_test/index.html"><b>EP 09</b><span>Train / Test — Memorize vs Learn</span></a>
-<a class="c" href="ep10_99_lie/index.html"><b>EP 10</b><span>The 99% Lie — Confusion Matrix</span></a>
-<a class="c" href="ep11_precision_recall/index.html"><b>EP 11</b><span>Precision vs Recall — Analyst Budget</span></a>
-<a class="c" href="ep12_drift/index.html"><b>EP 12</b><span>Data Drift — Retrain in Time</span></a>
-<a class="c" href="ep13_explainability/index.html"><b>EP 13</b><span>Explainability — Why Did It Block?</span></a>
-<a class="c" href="ep14_redteam/index.html"><b>EP 14</b><span>Red-Team — Play the Ghost</span></a>
-<a class="c" href="ep15_layered/index.html"><b>EP 15</b><span>Layered Defense — Survive 5 Waves</span></a></div></div></body></html>
+<p>15 playable, under-3-minute missions matching Episodes 1–15. Earn <strong>+100 XP</strong> per mission and <strong>+50 bonus XP</strong> in Ghost Mode.</p>
+<div class="xpbar">
+  <div class="xptop">
+    <span class="pts" id="xpTxt">0 / 2,250 XP</span>
+    <span id="cntTxt" style="color:#22D3EE">0 / 15 Labs Cleared</span>
+    <button class="reset" onclick="resetXP()">Reset Points</button>
+  </div>
+  <div class="track"><div class="fill" id="xpFill"></div></div>
+</div>
+<div class="g"><a class="c" href="ep01_rules/index.html" data-lab="ep01"><b>EP 01 <em class="done"></em></b><span>Rules — Catch the Ghost</span></a>
+<a class="c" href="ep02_poisoning/index.html" data-lab="ep02"><b>EP 02 <em class="done"></em></b><span>Data Poisoning — Flip the Labels</span></a>
+<a class="c" href="ep03_weights/index.html" data-lab="ep03"><b>EP 03 <em class="done"></em></b><span>Weights — Clue Strength</span></a>
+<a class="c" href="ep04_threshold/index.html" data-lab="ep04"><b>EP 04 <em class="done"></em></b><span>Threshold — Slide the Alert Line</span></a>
+<a class="c" href="ep05_finds/index.html" data-lab="ep05"><b>EP 05 <em class="done"></em></b><span>Find-S — Narrow the Rule</span></a>
+<a class="c" href="ep06_tree/index.html" data-lab="ep06"><b>EP 06 <em class="done"></em></b><span>Decision Tree — Pick the Split</span></a>
+<a class="c" href="ep07_gini_entropy/index.html" data-lab="ep07"><b>EP 07 <em class="done"></em></b><span>Gini vs Entropy — Live Split Score</span></a>
+<a class="c" href="ep08_forest/index.html" data-lab="ep08"><b>EP 08 <em class="done"></em></b><span>Random Forest — 1 Tree vs 25</span></a>
+<a class="c" href="ep09_train_test/index.html" data-lab="ep09"><b>EP 09 <em class="done"></em></b><span>Train / Test — Memorize vs Learn</span></a>
+<a class="c" href="ep10_99_lie/index.html" data-lab="ep10"><b>EP 10 <em class="done"></em></b><span>The 99% Lie — Confusion Matrix</span></a>
+<a class="c" href="ep11_precision_recall/index.html" data-lab="ep11"><b>EP 11 <em class="done"></em></b><span>Precision vs Recall — Analyst Budget</span></a>
+<a class="c" href="ep12_drift/index.html" data-lab="ep12"><b>EP 12 <em class="done"></em></b><span>Data Drift — Retrain in Time</span></a>
+<a class="c" href="ep13_explainability/index.html" data-lab="ep13"><b>EP 13 <em class="done"></em></b><span>Explainability — Why Did It Block?</span></a>
+<a class="c" href="ep14_redteam/index.html" data-lab="ep14"><b>EP 14 <em class="done"></em></b><span>Red-Team — Play the Ghost</span></a>
+<a class="c" href="ep15_layered/index.html" data-lab="ep15"><b>EP 15 <em class="done"></em></b><span>Layered Defense — Survive 5 Waves</span></a></div></div>
+<script>
+function paint(){
+  let st={}; try{st=JSON.parse(localStorage.getItem('cws_xp_v1')||'{}');}catch{}
+  let xp=0, cleared=0;
+  document.querySelectorAll('.c[data-lab]').forEach(el=>{
+    const v=st[el.dataset.lab]||{};
+    if(v.n){ xp+=100; cleared++; el.classList.add('cleared'); }
+    if(v.g) xp+=50;
+    const tag=el.querySelector('.done');
+    tag.textContent=v.g?'👻 +150':v.n?'✓ +100':'';
+  });
+  document.getElementById('xpTxt').textContent=`${xp.toLocaleString()} / 2,250 XP`;
+  document.getElementById('cntTxt').textContent=`${cleared} / 15 Labs Cleared`;
+  document.getElementById('xpFill').style.width=`${Math.min(100,(xp/2250)*100)}%`;
+}
+function resetXP(){ try{localStorage.removeItem('cws_xp_v1');}catch{} paint(); }
+paint();
+</script></body></html>

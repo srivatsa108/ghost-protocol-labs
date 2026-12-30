@@ -102,7 +102,10 @@
 <div class="wrap">
   <div class="topbar">
     <span class="brand">CYBER WITH SRI • EP 01 LAB</span>
-    <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="pill y" id="xpPill" title="Total points earned across all labs">XP: 0</span>
+      <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
+    </div>
   </div>
   <h1>Rules — Catch the Ghost</h1>
   <p class="intro">Write up to 3 keyword rules to stop synthetic attack emails.<br>Watch how the Ghost slips past rigid words while real mail gets caught.</p>
@@ -139,12 +142,41 @@
 </div>
 <script>
 let ghost = false;
+const LAB_ID = 'ep01';
+function getXPState() {
+  try { return JSON.parse(localStorage.getItem('cws_xp_v1') || '{}'); } catch { return {}; }
+}
+function saveXPState(st) {
+  try { localStorage.setItem('cws_xp_v1', JSON.stringify(st)); } catch {}
+}
+function calcTotalXP(st) {
+  return Object.values(st).reduce((sum, v) => sum + (v.n ? 100 : 0) + (v.g ? 50 : 0), 0);
+}
+function refreshXP() {
+  const el = document.getElementById('xpPill');
+  if (el) el.textContent = 'XP: ' + calcTotalXP(getXPState());
+}
 function setScores(c, m, f, won) {
   document.getElementById('sCaught').textContent = c;
   document.getElementById('sMissed').textContent = m;
   document.getElementById('sFA').textContent = f;
+  if (won) {
+    const st = getXPState();
+    const cur = st[LAB_ID] || { n: false, g: false };
+    let gained = 0;
+    if (!cur.n) { cur.n = true; gained += 100; }
+    if (ghost && !cur.g) { cur.g = true; gained += 50; }
+    st[LAB_ID] = cur;
+    saveXPState(st);
+    refreshXP();
+    const bSpan = document.querySelector('#winBadge span');
+    if (bSpan) bSpan.textContent = gained > 0
+      ? `🏅 BADGE UNLOCKED • +${gained} XP EARNED!`
+      : `🏅 BADGE EARNED • ${ghost ? 'GHOST MODE CLEARED' : 'TRY GHOST MODE (+50 XP)'}`;
+  }
   document.getElementById('winBadge').classList.toggle('show', !!won);
 }
+refreshXP();
 function toggleGhost() {
   ghost = !ghost;
   const b = document.getElementById('ghostBtn');

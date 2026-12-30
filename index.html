@@ -29,6 +29,10 @@
   <div class="eyebrow">CYBER WITH SRI • GHOST PROTOCOL: ZERO TRUST</div>
   <h1>Interactive ML Security Playground</h1>
   <p class="lead">Self-contained, offline-ready browser missions. Pick a season below — every lab runs on synthetic data, works on phone (375px) and desktop, and takes under 3 minutes.</p>
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px 18px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:800">
+    <span style="color:#FACC15" id="hubXP">0 / 2,250 XP Earned</span>
+    <span style="color:#22D3EE" id="hubCnt">0 / 15 Season 1 Missions Cleared</span>
+  </div>
   <div class="grid">
     <a class="card" href="basics/index.html">
       <b>START HERE • NO FORMULAS</b>
@@ -50,5 +54,14 @@
     </a>
   </div>
 </div>
+<script>
+try {
+  const st = JSON.parse(localStorage.getItem('cws_xp_v1') || '{}');
+  let xp = 0, c = 0;
+  Object.values(st).forEach(v => { if (v.n) { xp += 100; c++; } if (v.g) xp += 50; });
+  document.getElementById('hubXP').textContent = `${xp.toLocaleString()} / 2,250 XP Earned`;
+  document.getElementById('hubCnt').textContent = `${c} / 15 Season 1 Missions Cleared`;
+} catch {}
+</script>
 </body>
 </html>
