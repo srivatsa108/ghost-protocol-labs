@@ -107,8 +107,8 @@
       <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
     </div>
   </div>
-  <h1>Decision Tree — Pick the Split</h1>
-  <p class="intro">You have 10 synthetic emails mixed together (5 attacks, 5 safe).<br>Click the sharpest question to split them cleanly in one step.</p>
+  <h1>Decision Tree: Pick the Best First Question</h1>
+  <p class="intro">10 emails: 5 attacks, 5 safe. Watchdog can ask one yes/no question first.<br>A good question splits attacks and safe emails into clean groups.</p>
 
   <div class="scores" role="status" aria-live="polite">
     <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
@@ -119,18 +119,15 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Tree Builder Badge — Cleanest split found!</div>
 
   <div class="card">
-    <p class="mission">MISSION: Pick the best first split question so both sides become nearly pure.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button class="btn" onclick="pick('urgent')">Split: Contains "Urgent"?</button>
-          <button class="btn" onclick="pick('domain')">Split: Outside Domain?</button>
-          <button class="btn" onclick="pick('night')">Split: Sent at Night?</button>
-        </div><div id="out"></div>
+    <p class="mission">MISSION: Pick the question that sorts the emails best. Each group then votes: majority attack means BLOCK.</p>
+    <div id="qs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
+<div id="out"></div>
   </div>
 
   <div class="learned">
     <h2>What you learned</h2>
     <ul>
-      <li>A Decision Tree asks yes/no questions one step at a time.</li><li>The best first question creates the purest possible child groups.</li><li>Readable branches make security decisions easy to audit.</li>
+      <li>A decision tree asks the question that best separates attacks from safe emails first.</li><li>A pure group (all attacks or all safe) means the tree can decide with confidence.</li><li>Mixed groups need more questions, which is how a tree grows deeper.</li>
     </ul>
   </div>
 
@@ -186,22 +183,31 @@ function toggleGhost() {
   if (typeof render === 'function') render();
 }
 
-        const opts = {
-          urgent: {l:'3 Atk / 2 Safe', r:'2 Atk / 3 Safe', c:3, m:2, f:2},
-          domain: {l:'5 Atk / 0 Safe', r:'0 Atk / 5 Safe', c:5, m:0, f:0},
-          night:  {l:'3 Atk / 3 Safe', r:'2 Atk / 2 Safe', c:3, m:2, f:3},
-        };
-        let choice = null;
-        function pick(k){ choice=k; render(); }
-        function render(){
-          if(!choice){ document.getElementById('out').innerHTML='<div class="row"><span>Choose a split question above.</span></div>'; setScores(0,5,0,false); return; }
-          const o = opts[choice];
-          document.getElementById('out').innerHTML =
-            `<div class="row"><span>YES group</span><span class="pill v">${o.l}</span></div>
-             <div class="row"><span>NO group</span><span class="pill c">${o.r}</span></div>`;
-          setScores(o.c, o.m, o.f, choice==='domain');
-        }
-        render();
+const BASE=[[1,1,0,1],[1,0,1,1],[1,1,1,1],[1,0,0,1],[1,1,0,1],[0,1,0,0],[0,0,1,0],[0,1,1,0],[0,0,0,0],[0,0,1,0]];
+const HARD=[[1,1,0,1],[1,0,1,1],[1,1,1,1],[0,1,0,1],[1,0,0,1],[1,1,0,0],[0,0,1,0],[0,1,1,0],[0,0,0,0],[0,1,1,0]];
+const QS=['Sender domain looks fake?','Says "urgent"?','Sent at night?'];
+function gini(a,n){if(!n)return 0;const p=a/n;return 1-p*p-(1-p)*(1-p);}
+function ent(a,n){if(!n)return 0;const p=a/n,q=1-p;return (p&&q)?-(p*Math.log2(p)+q*Math.log2(q)):0;}
+function split(rows,j){const L=rows.filter(r=>r[j]),R=rows.filter(r=>!r[j]);const la=L.filter(r=>r[3]).length,ra=R.filter(r=>r[3]).length;const N=rows.length,A=rows.filter(r=>r[3]).length;
+ const wg=(L.length*gini(la,L.length)+R.length*gini(ra,R.length))/N, we=(L.length*ent(la,L.length)+R.length*ent(ra,R.length))/N;
+ const predL=L.length>0&&la*2>=L.length, predR=R.length>0&&ra*2>R.length;let c=0,m=0,f=0;
+ [[L,predL],[R,predR]].forEach(([g,pr])=>g.forEach(r=>{if(r[3]&&pr)c++;else if(r[3])m++;else if(pr)f++;}));
+ return {la,lb:L.length-la,ra,rb:R.length-ra,nl:L.length,nr:R.length,wg,we,ig:ent(A,N)-we,pg:gini(A,N),pe:ent(A,N),c,m,f};}
+
+let choice=-1;
+function pick(j){choice=j;render();}
+function grp(a,b,lab){const pure=a===0||b===0;return `<div class="row"><span>${lab}: <b style="color:var(--violet)">${a} attack</b> / <b style="color:var(--cyan)">${b} safe</b></span><span class="pill ${pure?'c':'y'}">${pure?'PURE':'MIXED'}</span></div>`;}
+function render(){
+  const rows=ghost?HARD:BASE;
+  document.getElementById('qs').innerHTML=QS.map((q,j)=>`<button class="btn ${choice===j?'active':''}" onclick="pick(${j})">${q}</button>`).join('');
+  if(choice<0){document.getElementById('out').innerHTML='<div class="row"><span>Choose a question above.</span></div>';setScores(0,5,0,false);return;}
+  const s=split(rows,choice);
+  const best=[0,1,2].map(j=>split(rows,j).wg).reduce((a,b)=>Math.min(a,b));
+  document.getElementById('out').innerHTML=grp(s.la,s.lb,'YES group (BLOCK if mostly attacks)')+grp(s.ra,s.rb,'NO group')+
+   `<div class="row"><span>Messiness left after split (Gini)</span><span class="pill ${s.wg===best?'c':'v'}">${s.wg.toFixed(2)}</span></div>`;
+  setScores(s.c,s.m,s.f,s.wg===best);
+}
+render();
 </script>
 </body>
 </html>

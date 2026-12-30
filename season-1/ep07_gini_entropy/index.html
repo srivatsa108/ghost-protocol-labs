@@ -107,8 +107,8 @@
       <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
     </div>
   </div>
-  <h1>Gini vs Entropy — Live Split Score</h1>
-  <p class="intro">Slide how many attacks are in a 10-email pile.<br>Compare Gini Impurity (0.0–0.5) and Entropy (0.0–1.0) live.</p>
+  <h1>Gini vs Entropy: Score Every Split</h1>
+  <p class="intro">Same 10 emails, three possible questions. Score each split two ways.<br>Information Gain = how much messiness the split removes.</p>
 
   <div class="scores" role="status" aria-live="polite">
     <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
@@ -119,20 +119,21 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Math Intuit Badge — You felt Gini & Entropy!</div>
 
   <div class="card">
-    <p class="mission">MISSION: Find both a pure pile (0.00) and the messiest pile (5/10).</p>
-    
-        <div class="ctrl"><label><span>Attacks in 10-email pile</span><span id="lp">5 / 10</span></label>
-          <input id="p" type="range" min="0" max="10" step="1" value="3" oninput="render()"></div>
-        <div class="grid2">
-          <div class="cm-box"><small style="color:var(--cyan)">GINI IMPURITY (0–0.5)</small><b id="gini">0.00</b></div>
-          <div class="cm-box"><small style="color:var(--violet)">ENTROPY (0–1.0)</small><b id="ent">0.00</b></div>
-        </div>
+    <p class="mission">MISSION: Find the split with the highest Information Gain, and check whether Gini agrees.</p>
+    <div class="grid2" style="margin-bottom:10px">
+<div class="cm-box"><small style="color:var(--cyan)">PARENT GINI</small><b id="pg">0</b></div>
+<div class="cm-box"><small style="color:var(--violet)">PARENT ENTROPY</small><b id="pe">0</b></div></div>
+<div id="qs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"></div>
+<div id="out"></div>
+<details style="margin-top:10px;font-size:13px;color:var(--muted)"><summary>Show the formulas</summary>
+<p>Gini = 1 − p² − q² (0 to 0.5). Entropy = −p·log₂p − q·log₂q (0 to 1). p = share of attacks, q = share of safe.<br>
+Weighted child score = (size of group ÷ 10) × its score, added for both groups.<br>Information Gain = parent entropy − weighted child entropy.</p></details>
   </div>
 
   <div class="learned">
     <h2>What you learned</h2>
     <ul>
-      <li>Both Gini and Entropy score 0.0 when a pile is 100% pure.</li><li>Both peak at a 50/50 coin-toss mix (Gini 0.50, Entropy 1.00).</li><li>Information Gain simply picks whichever split drops impurity the most.</li>
+      <li>Gini and entropy both measure how mixed a group is: 0 means pure.</li><li>Information Gain is the drop in entropy after a split; trees choose the biggest drop.</li><li>Gini and entropy almost always pick the same split; Gini is just faster to compute.</li>
     </ul>
   </div>
 
@@ -188,19 +189,31 @@ function toggleGhost() {
   if (typeof render === 'function') render();
 }
 
-        let sawPure=false, sawMax=false;
-        function render(){
-          const k = parseInt(document.getElementById('p').value, 10);
-          const p = k/10, q = 1-p;
-          const g = 1 - (p*p + q*q);
-          const e = (p===0||q===0) ? 0 : -(p*Math.log2(p)+q*Math.log2(q));
-          document.getElementById('lp').textContent = `${k} / 10`;
-          document.getElementById('gini').textContent = g.toFixed(2);
-          document.getElementById('ent').textContent = e.toFixed(2);
-          if(g===0) sawPure=true; if(k===5) sawMax=true;
-          setScores((sawPure?1:0)+(sawMax?1:0), 0, 0, sawPure && sawMax);
-        }
-        render();
+const BASE=[[1,1,0,1],[1,0,1,1],[1,1,1,1],[1,0,0,1],[1,1,0,1],[0,1,0,0],[0,0,1,0],[0,1,1,0],[0,0,0,0],[0,0,1,0]];
+const HARD=[[1,1,0,1],[1,0,1,1],[1,1,1,1],[0,1,0,1],[1,0,0,1],[1,1,0,0],[0,0,1,0],[0,1,1,0],[0,0,0,0],[0,1,1,0]];
+const QS=['Sender domain looks fake?','Says "urgent"?','Sent at night?'];
+function gini(a,n){if(!n)return 0;const p=a/n;return 1-p*p-(1-p)*(1-p);}
+function ent(a,n){if(!n)return 0;const p=a/n,q=1-p;return (p&&q)?-(p*Math.log2(p)+q*Math.log2(q)):0;}
+function split(rows,j){const L=rows.filter(r=>r[j]),R=rows.filter(r=>!r[j]);const la=L.filter(r=>r[3]).length,ra=R.filter(r=>r[3]).length;const N=rows.length,A=rows.filter(r=>r[3]).length;
+ const wg=(L.length*gini(la,L.length)+R.length*gini(ra,R.length))/N, we=(L.length*ent(la,L.length)+R.length*ent(ra,R.length))/N;
+ const predL=L.length>0&&la*2>=L.length, predR=R.length>0&&ra*2>R.length;let c=0,m=0,f=0;
+ [[L,predL],[R,predR]].forEach(([g,pr])=>g.forEach(r=>{if(r[3]&&pr)c++;else if(r[3])m++;else if(pr)f++;}));
+ return {la,lb:L.length-la,ra,rb:R.length-ra,nl:L.length,nr:R.length,wg,we,ig:ent(A,N)-we,pg:gini(A,N),pe:ent(A,N),c,m,f};}
+
+let choice=-1, tried=new Set();
+function pick(j){choice=j;tried.add(j);render();}
+function render(){
+  const rows=ghost?HARD:BASE; const all=[0,1,2].map(j=>split(rows,j));
+  document.getElementById('pg').textContent=all[0].pg.toFixed(2); document.getElementById('pe').textContent=all[0].pe.toFixed(2);
+  document.getElementById('qs').innerHTML=QS.map((q,j)=>`<button class="btn ${choice===j?'active':''}" onclick="pick(${j})">${q}</button>`).join('');
+  document.getElementById('out').innerHTML=[0,1,2].filter(j=>tried.has(j)).map(j=>{const s=all[j];
+    return `<div class="row"><span><b>${QS[j]}</b><br><small style="color:var(--muted)">YES ${s.la}A/${s.lb}S · NO ${s.ra}A/${s.rb}S · weighted Gini ${s.wg.toFixed(2)} · weighted entropy ${s.we.toFixed(2)}</small></span><span class="pill ${j===choice?'y':'c'}">IG ${s.ig.toFixed(2)}</span></div>`;}).join('') || '<div class="row"><span>Tap a question to score it.</span></div>';
+  const bestIG=Math.max(...all.map(s=>s.ig)); const bestJ=all.findIndex(s=>s.ig===bestIG);
+  const won=tried.size===3&&choice===bestJ;
+  if(choice<0){setScores(0,0,0,false);return;}
+  const s=all[choice]; setScores(s.c,s.m,s.f,won);
+}
+render();
 </script>
 </body>
 </html>

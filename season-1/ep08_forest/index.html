@@ -107,8 +107,8 @@
       <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
     </div>
   </div>
-  <h1>Random Forest — 1 Tree vs 25</h1>
-  <p class="intro">Compare a single stubborn tree against a committee of 25 diverse trees.<br>Click Run Vote to see why majority voting beats overfitting.</p>
+  <h1>Random Forest: 1 Tree vs Many</h1>
+  <p class="intro">Each tree learns from a random sample of 80 training emails and looks at only 2 of 5 clues.<br>Test on 100 new emails and compare one tree with a voting forest.</p>
 
   <div class="scores" role="status" aria-live="polite">
     <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
@@ -119,17 +119,16 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Forest Commander Badge — Majority vote wins!</div>
 
   <div class="card">
-    <p class="mission">MISSION: Switch from 1 tree to 25 trees and watch the accuracy jump!</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button class="btn violet" id="b1" onclick="runF(1)">Use 1 Tree</button>
-          <button class="btn solid" id="b25" onclick="runF(25)">Use 25 Trees</button>
-        </div><div id="out"></div>
+    <p class="mission">MISSION: Re-roll a single tree a few times, then build a forest that beats every single tree.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+<button class="btn" onclick="reroll()">Re-roll 1 tree</button><button class="btn" onclick="setN(5)">Forest of 5</button><button class="btn" onclick="setN(25)">Forest of 25</button><button class="btn" onclick="setN(51)">Forest of 51</button></div>
+<div id="out"></div><div id="hist" style="margin-top:8px"></div>
   </div>
 
   <div class="learned">
     <h2>What you learned</h2>
     <ul>
-      <li>A single Decision Tree can latch onto one misleading clue.</li><li>Random Forest gives each tree a random slice of emails and clues.</li><li>The majority vote cancels out individual tree mistakes.</li>
+      <li>One tree trained on one sample can be lucky or unlucky.</li><li>A forest trains many trees on different samples and clues, then takes a vote.</li><li>Their mistakes partly cancel out, so the vote is usually more accurate and more stable.</li>
     </ul>
   </div>
 
@@ -184,19 +183,30 @@ function toggleGhost() {
   b.setAttribute('aria-pressed', String(ghost));
   if (typeof render === 'function') render();
 }
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function bar(v,col){return `<span style="display:inline-block;height:10px;width:${Math.round(v*120)}px;background:${col};border-radius:4px;vertical-align:middle;margin-right:6px"></span>`;}
 
-        let nTrees = 1;
-        function runF(n){ nTrees=n; render(); }
-        function render(){
-          const single = ghost ? [3,2,1] : [3,2,0];
-          const forest = ghost ? [5,0,1] : [5,0,0];
-          const [c,m,f] = nTrees===1 ? single : forest;
-          document.getElementById('out').innerHTML =
-            `<div class="row"><span>Active model</span><span class="pill c">${nTrees} Tree(s)</span></div>
-             <div class="row"><span>Hard fake roster vote</span><span class="pill ${nTrees===25?'c':'v'}">${nTrees===25?'18 BLOCK / 7 ALLOW':'0 BLOCK / 1 ALLOW'}</span></div>`;
-          setScores(c,m,f, nTrees===25);
-        }
-        render();
+function data(seed,n,noise){const r=rng(seed),out=[];for(let i=0;i<n;i++){const y=r()<0.5?1:0;const x=[0,1,2,3,4].map(()=>(r()<(y?0.72:0.28)?1:0));out.push([...x,r()<noise?1-y:y]);}return out;}
+function stump(d,r){const boot=d.map(()=>d[Math.floor(r()*d.length)]);const fs=[0,1,2,3,4];for(let i=4;i>0;i--){const k=Math.floor(r()*(i+1));[fs[i],fs[k]]=[fs[k],fs[i]];}let best=null;
+ fs.slice(0,2).forEach(j=>{const on=boot.filter(z=>z[j]),off=boot.filter(z=>!z[j]);const pon=on.filter(z=>z[5]).length*2>=on.length?1:0,poff=off.filter(z=>z[5]).length*2>off.length?1:0;const err=on.filter(z=>z[5]!==pon).length+off.filter(z=>z[5]!==poff).length;if(!best||err<best.err)best={j,pon,poff,err};});return best;}
+function forest(d,n,seed){const r=rng(seed);for(let i=0;i<5;i++)r();return Array.from({length:n},()=>stump(d,r));}
+function evalF(F,test){let c=0,m=0,f=0;test.forEach(z=>{const v=F.reduce((s,t)=>s+(z[t.j]?t.pon:t.poff),0);const p=v*2>F.length?1:(v*2===F.length?z[0]:0);if(z[5]&&p)c++;else if(z[5])m++;else if(p)f++;});return {c,m,f,acc:(test.length-m-f)/test.length};}
+let seedTick=1, n=1, singles=[], forests={}, lastGhost=null;
+function reroll(){n=1;seedTick++;render();}
+function setN(k){n=k;render();}
+function render(){
+  if(lastGhost!==ghost){lastGhost=ghost;singles=[];forests={};n=1;}
+  const noise=ghost?0.12:0.05; const tr=data(11,80,noise), te=data(99,100,noise);
+  const F=forest(tr,n,n===1?seedTick*101:7); const r=evalF(F,te);
+  if(n===1) singles.push(r.acc); else forests[n]=r.acc;
+  const bestSingle=singles.length?Math.max(...singles):0;
+  document.getElementById('out').innerHTML=`<div class="row"><span>${n===1?'Single tree (roll '+singles.length+')':'Forest of '+n+' trees'}</span><span>${bar(r.acc,n===1?'var(--yellow)':'var(--cyan)')}${Math.round(r.acc*100)}% correct</span></div>`;
+  document.getElementById('hist').innerHTML=(singles.length?`<div class="row"><span>Single trees so far</span><span class="pill y">${singles.map(a=>Math.round(a*100)+'%').join(' · ')}</span></div>`:'')+
+    Object.keys(forests).map(k=>`<div class="row"><span>Forest of ${k}</span><span class="pill c">${Math.round(forests[k]*100)}%</span></div>`).join('');
+  const won=singles.length>=3&&Object.values(forests).some(a=>a>bestSingle);
+  setScores(r.c,r.m,r.f,won);
+}
+render();
 </script>
 </body>
 </html>

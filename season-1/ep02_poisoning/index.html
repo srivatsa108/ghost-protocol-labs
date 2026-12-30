@@ -107,8 +107,8 @@
       <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
     </div>
   </div>
-  <h1>Data Poisoning — Flip the Labels</h1>
-  <p class="intro">Flip training labels from PHISHING to SAFE inside a synthetic log.<br>Watch how the model learns lies while reporting fake high confidence.</p>
+  <h1>Data Poisoning: Flip the Labels</h1>
+  <p class="intro">Watchdog learns from 12 labelled training emails, then guards 8 new ones.<br>Change a few training labels and watch what it learns.</p>
 
   <div class="scores" role="status" aria-live="polite">
     <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
@@ -119,17 +119,20 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Data Guardian Badge — You spotted poisoned training labels!</div>
 
   <div class="card">
-    <p class="mission">MISSION: Flip 3+ rows to see attacks slip past — then restore honest labels to win.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button class="btn violet" onclick="flipAll('SAFE')">Poison All</button>
-          <button class="btn" onclick="flipAll('PHISH')">Restore Clean</button>
-        </div><div id="out"></div>
+    <p class="mission">MISSION: Poison Watchdog so it misses at least 2 attacks, then repair the labels until it catches all 4 again.</p>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 8px">Training data (tap a label to flip it). Clues: L = suspicious link, N = new sender, U = urgent words.</p>
+<div id="train" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 8px"></div>
+<p style="font-size:13px;color:var(--muted);margin:12px 0 6px">What Watchdog learned (chance an email is phishing when the clue is present):</p>
+<div id="learned"></div>
+<p style="font-size:13px;color:var(--muted);margin:12px 0 6px">Today's 8 emails (alert if score is 0.60 or more):</p>
+<div id="out"></div>
+<div class="row"><span id="status" style="color:var(--yellow)"></span><button class="btn" onclick="resetL()">Reset labels</button></div>
   </div>
 
   <div class="learned">
     <h2>What you learned</h2>
     <ul>
-      <li>A model only knows what its training labels teach it.</li><li>Flipping PHISHING to SAFE makes attackers invisible to the detector.</li><li>Always audit who edited your dataset before retraining.</li>
+      <li>A model only knows what its training labels tell it.</li><li>Flipping a few labels quietly weakens a strong clue, so real attacks slip through.</li><li>Defence: check where labels come from and spot-check them before training.</li>
     </ul>
   </div>
 
@@ -184,30 +187,35 @@ function toggleGhost() {
   b.setAttribute('aria-pressed', String(ghost));
   if (typeof render === 'function') render();
 }
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function bar(v,col){return `<span style="display:inline-block;height:10px;width:${Math.round(v*120)}px;background:${col};border-radius:4px;vertical-align:middle;margin-right:6px"></span>`;}
 
-        let rows = [
-          {id:'LOG-101', s:'Spoofed roster link A', l:'PHISH'},
-          {id:'LOG-102', s:'Spoofed roster link B', l:'PHISH'},
-          {id:'LOG-103', s:'Fake login reset C', l:'PHISH'},
-          {id:'LOG-104', s:'Fake blood-bank form D', l:'PHISH'},
-          {id:'LOG-105', s:'Verified lab memo', l:'SAFE'},
-        ];
-        let sawPoison = false;
-        function flip(i){ rows[i].l = rows[i].l==='PHISH'?'SAFE':'PHISH'; render(); }
-        function flipAll(v){ for(let i=0;i<4;i++) rows[i].l=v; render(); }
-        function render(){
-          let c=0,m=0,f=0;
-          document.getElementById('out').innerHTML = rows.map((r,i)=>{
-            const isAtk = i<4;
-            const predBlock = ghost ? (i%2===0 ? r.l==='PHISH' : false) : (r.l==='PHISH');
-            if(isAtk && predBlock) c++; else if(isAtk) m++; else if(!isAtk && predBlock) f++;
-            return `<div class="row"><span><strong>${r.id}</strong> ${r.s}</span>
-              <button class="btn ${r.l==='SAFE'?'violet':'active'}" onclick="flip(${i})">Label: ${r.l}</button></div>`;
-          }).join('');
-          if (m>=2) sawPoison = true;
-          setScores(c,m,f, sawPoison && m===0 && f===0);
-        }
-        render();
+const TRAIN=[[1,1,1],[1,0,1],[1,1,0],[1,0,1],[1,0,0],[1,1,1],[0,0,0],[0,1,0],[0,1,0],[0,0,1],[0,1,1],[0,0,1]];
+const TRUE_=[1,1,1,1,1,1,0,0,0,0,0,0];
+const TEST=[{n:'Fake duty roster',x:[1,1,1],a:1},{n:'Spoofed reset link',x:[1,0,1],a:1},{n:'Payroll verify',x:[1,1,0],a:1},{n:'Invoice link',x:[1,0,0],a:1},
+ {n:'Night handover notes',x:[0,0,0],a:0},{n:'New intern intro',x:[0,1,0],a:0},{n:'Urgent: blood for Ward 3',x:[0,0,1],a:0},{n:'New vendor, urgent meeting',x:[0,1,1],a:0}];
+const NAMES=['Suspicious link','New sender','Urgent words'];
+let labels=[], sawPoison=false, lastGhost=null;
+function resetL(){labels=[...TRUE_]; if(ghost){[0,2,4].forEach(i=>labels[i]=0);} sawPoison=ghost; render();}
+function flipL(i){labels[i]=1-labels[i]; render();}
+function learn(){return [0,1,2].map(j=>{let n=0,a=0;TRAIN.forEach((r,i)=>{if(r[j]){n++;a+=labels[i];}});return (a+1)/(n+2);});}
+function score(p,x){const on=[0,1,2].filter(j=>x[j]);return on.length?on.reduce((s,j)=>s+p[j],0)/on.length:0.1;}
+function render(){
+  if(lastGhost!==ghost){lastGhost=ghost;labels=[...TRUE_];sawPoison=false;if(ghost){[0,2,4].forEach(i=>labels[i]=0);sawPoison=true;}}
+  document.getElementById('train').innerHTML=TRAIN.map((r,i)=>{const tag=['L','N','U'].filter((_,j)=>r[j]).join(' ')||'no clues';
+    return `<div class="row"><span>#${i+1} <small style="color:var(--muted)">${tag}</small></span><button class="btn ${labels[i]?'violet':''}" onclick="flipL(${i})" aria-label="Email ${i+1} label">${labels[i]?'PHISH':'SAFE'}</button></div>`;}).join('');
+  const p=learn();
+  document.getElementById('learned').innerHTML=p.map((v,j)=>`<div class="row"><span>${NAMES[j]}</span><span>${bar(v,v>=0.6?'var(--violet)':'var(--cyan)')}${v.toFixed(2)}</span></div>`).join('');
+  let c=0,m=0,f=0;
+  document.getElementById('out').innerHTML=TEST.map(t=>{const s=score(p,t.x),b=s>=0.6;let st,cl;
+    if(t.a&&b){c++;st='CAUGHT';cl='c';}else if(t.a){m++;st='MISSED';cl='v';}else if(b){f++;st='FALSE ALARM';cl='y';}else{st='ALLOWED';cl='c';}
+    return `<div class="row"><span>${t.n} <small style="color:var(--muted)">${s.toFixed(2)}</small></span><span class="pill ${cl}">${st}</span></div>`;}).join('');
+  if(m>=2) sawPoison=true;
+  const won=sawPoison&&c===4&&f===0;
+  document.getElementById('status').textContent= ghost&&!won ? 'The Ghost poisoned 3 labels. Find and fix them.' : (sawPoison? (won?'Repaired!':'Poisoned. Now repair the labels.') : 'Flip some PHISH labels to SAFE.');
+  setScores(c,m,f,won);
+}
+render();
 </script>
 </body>
 </html>

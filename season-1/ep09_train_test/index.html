@@ -107,8 +107,8 @@
       <button id="ghostBtn" class="ghost-toggle" type="button" aria-pressed="false" onclick="toggleGhost()">Ghost Mode: OFF</button>
     </div>
   </div>
-  <h1>Train / Test — Memorize vs Learn</h1>
-  <p class="intro">Increase model complexity on yesterday's emails.<br>Watch training score hit 100% while unseen test emails crash!</p>
+  <h1>Train vs Test: Memorise or Learn?</h1>
+  <p class="intro">Watchdog judges a new login by looking at the most similar past logins (its neighbours).<br>Fewer neighbours = it memorises more. Score it on data it has never seen.</p>
 
   <div class="scores" role="status" aria-live="polite">
     <div class="sc"><div class="k">CAUGHT</div><div class="v cyan" id="sCaught">0</div></div>
@@ -119,20 +119,17 @@
   <div class="badge" id="winBadge"><span>🏅 BADGE UNLOCKED</span>Generalizer Badge — Real tests beat memorizing!</div>
 
   <div class="card">
-    <p class="mission">MISSION: Find the sweet spot (complexity 3–5) with zero overfitting.</p>
-    
-        <div class="ctrl"><label><span>Model Complexity (Tree Depth)</span><span id="ld">1</span></label>
-          <input id="d" type="range" min="1" max="10" step="1" value="9" oninput="render()"></div>
-        <div class="grid2">
-          <div class="cm-box"><small style="color:var(--cyan)">TRAIN SCORE (OLD)</small><b id="tr">99%</b></div>
-          <div class="cm-box"><small style="color:var(--yellow)">TEST SCORE (NEW)</small><b id="te">62%</b></div>
-        </div>
+    <p class="mission">MISSION: Find the setting with the best TEST score. Notice where train and test disagree.</p>
+    <div class="ctrl"><label><span>Memorisation level (1 = looks at 31 neighbours, 10 = looks at just 1)</span><span id="ld">5</span></label>
+<input id="d" type="range" min="1" max="10" step="1" value="5" oninput="render()"></div>
+<div id="out"></div>
+<div class="row"><span id="hint" style="color:var(--yellow)"></span></div>
   </div>
 
   <div class="learned">
     <h2>What you learned</h2>
     <ul>
-      <li>High training accuracy can hide brutal overfitting on new data.</li><li>Always lock away a hidden test set until evaluation time.</li><li>Simpler models generalize better when data is limited.</li>
+      <li>Training accuracy measures memory; test accuracy on unseen data measures real skill.</li><li>At full memorisation the model scores 100% on training data but worse on new data: that is overfitting.</li><li>Always hold back a test set the model never trains on, and pick the setting that does best there.</li>
     </ul>
   </div>
 
@@ -187,18 +184,26 @@ function toggleGhost() {
   b.setAttribute('aria-pressed', String(ghost));
   if (typeof render === 'function') render();
 }
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function bar(v,col){return `<span style="display:inline-block;height:10px;width:${Math.round(v*120)}px;background:${col};border-radius:4px;vertical-align:middle;margin-right:6px"></span>`;}
 
-        function render(){
-          const d = parseInt(document.getElementById('d').value,10);
-          document.getElementById('ld').textContent = d;
-          const tr = Math.min(100, 58 + d*4.5);
-          const te = ghost ? Math.max(48, 86 - Math.abs(d-3)*6) : Math.max(58, 92 - Math.abs(d-4)*6);
-          document.getElementById('tr').textContent = Math.round(tr)+'%';
-          document.getElementById('te').textContent = Math.round(te)+'%';
-          const c = Math.round(te/20), m = 5-c, f = d>7 ? d-6 : 0;
-          setScores(c,m,f, d>=3 && d<=5);
-        }
-        render();
+const KS=[31,25,21,15,11,9,7,5,3,1];
+function data(seed,n,noise){const r=rng(seed),out=[];for(let i=0;i<n;i++){const x=r(),y=r();let lab=(y>0.35+0.3*Math.sin(x*5.5))?1:0;if(r()<noise)lab=1-lab;out.push([x,y,lab]);}return out;}
+function knn(train,p,k){const d=train.map(t=>[(t[0]-p[0])**2+(t[1]-p[1])**2,t[2]]).sort((a,b)=>a[0]-b[0]).slice(0,k);return d.reduce((s,v)=>s+v[1],0)*2>k?1:0;}
+let cache={};
+function scores(lv){const key=(ghost?'g':'b')+lv;if(cache[key])return cache[key];const noise=ghost?0.28:0.18;const tr=data(3,80,noise),te=data(77,80,noise);const k=KS[lv-1];
+ const acc=s=>s.filter(p=>knn(tr,p,k)===p[2]).length/s.length;let c=0,m=0,f=0;te.forEach(p=>{const q=knn(tr,p,k);if(p[2]&&q)c++;else if(p[2])m++;else if(q)f++;});return cache[key]={tr:acc(tr),te:acc(te),c,m,f};}
+let visited=new Set();
+function render(){
+  const lv=parseInt(document.getElementById('d').value,10); document.getElementById('ld').textContent=lv; visited.add(lv);
+  const s=scores(lv); const best=Math.max(...KS.map((_,i)=>scores(i+1).te));
+  document.getElementById('out').innerHTML=`<div class="row"><span>TRAIN accuracy (seen before)</span><span>${bar(s.tr,'var(--yellow)')}${Math.round(s.tr*100)}%</span></div>
+   <div class="row"><span>TEST accuracy (never seen)</span><span>${bar(s.te,'var(--cyan)')}${Math.round(s.te*100)}%</span></div>`;
+  const gap=s.tr-s.te;
+  document.getElementById('hint').textContent= gap>0.12?'Big gap: it memorised the training data (overfitting).': (s.tr<0.8?'Both low: it is too simple to learn the pattern (underfitting).':'Train and test are close: it learned the pattern.');
+  setScores(s.c,s.m,s.f, visited.size>=4 && s.te>=best-0.001);
+}
+render();
 </script>
 </body>
 </html>
